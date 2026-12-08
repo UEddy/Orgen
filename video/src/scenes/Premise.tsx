@@ -3,7 +3,7 @@ import { AbsoluteFill, Img, staticFile, useCurrentFrame } from "remotion";
 import { Headline, Label, Paper } from "../components";
 import { C, clampI, rise } from "../theme";
 
-const lines = ["There is one hero.", "Everyone on Gno.land plays it.", "Each round, every address gets one vote."];
+const lines = ["There is one hero.", "Anyone on Gno.land can play it.", "Each round, each address gets one vote."];
 
 export const Premise: React.FC = () => {
   const frame = useCurrentFrame();

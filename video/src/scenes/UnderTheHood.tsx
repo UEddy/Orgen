@@ -6,10 +6,10 @@ import { C, F, rise } from "../theme";
 const boxes = [
   ["p/dice/v0", "Dice notation and rolls anyone can recompute. No state. Reusable."],
   ["p/roundvote/v0", "One time-boxed vote, one ballot per address. No state. Reusable."],
-  ["r/orgen/v2", "The game, every page it renders, and read-only getters for other realms."],
+  ["r/orgen/v2", "The game, the pages it renders, and read-only getters for other realms."],
 ];
 
-const facts = ["51 tests", "CI on every commit", "Vote ≈ 17M gas", "Gas stays flat after idle days", "No money at stake"];
+const facts = ["51 tests", "CI on each commit", "Vote ≈ 17M gas", "Gas stays flat after idle days", "No money at stake"];
 
 export const UnderTheHood: React.FC = () => {
   const frame = useCurrentFrame();

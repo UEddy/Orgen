@@ -14,7 +14,7 @@ export const footageLength = (shots: Shot[], fps = 30, tail = 20) =>
   LEAD + shots.reduce((a, s) => a + Math.round(s.dur * fps), 0) + tail;
 
 // A screen recording of the live game, shown in a browser-like frame next to
-// a headline. Every shot is real footage of the Onyx testnet.
+// a headline. Each shot is real footage of the Onyx testnet.
 export const FootageScene: React.FC<{ label: string; title: string; sub: string; shots: Shot[] }> = ({ label, title, sub, shots }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();

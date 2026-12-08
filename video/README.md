@@ -1,6 +1,6 @@
 # Orgen demo video
 
-The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2 minutes 20 seconds at 1920×1080 and 30 fps. The narration is `public/voiceover.mp3`, and `NARRATION` in `src/scenes/index.ts` turns it on or off.
+The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2 minutes 25 seconds at 1920×1080 and 30 fps. The narration is `public/voiceover.mp3`, and `NARRATION` in `src/scenes/index.ts` turns it on or off.
 
 Every scene uses real material from `orgen/v2` on the Onyx testnet:
 - screen recordings of a solo vote, a two-player round with a tie, and a forged card, signed in the Adena wallet;

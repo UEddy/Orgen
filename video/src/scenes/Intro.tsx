@@ -31,7 +31,7 @@ export const Intro: React.FC = () => {
               <path d="M6 14 Q380 6 754 12" fill="none" stroke={C.madder} strokeWidth="6" strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - clampI(frame, [62, 86], [0, 1])} />
             </svg>
             <div style={{ ...rise(frame, 82), marginTop: 22 }}>
-              <Sub style={{ fontSize: 56 }}>One hero, played by everyone on Gno.land.</Sub>
+              <Sub style={{ fontSize: 56 }}>One hero, played by anyone on Gno.land.</Sub>
             </div>
           </div>
         </div>

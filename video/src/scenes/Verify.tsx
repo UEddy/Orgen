@@ -9,7 +9,7 @@ const CMD =
 
 export const Verify: React.FC = () => {
   const frame = useCurrentFrame();
-  const typeStart = 86;
+  const typeStart = 150;
   const typedEnd = typeStart + Math.ceil((CMD.length / 90) * 30);
   return (
     <Paper>
@@ -17,7 +17,7 @@ export const Verify: React.FC = () => {
         <TitleBlock
           label="Check the dice"
           title="Don't trust the dice. Check them."
-          sub="Every roll comes from public inputs: the votes, a digest of the ballots and the block height. One line of Python rebuilds it."
+          sub="Each roll comes from public inputs: the votes, a digest of the ballots and the block height. One line of Python rebuilds it."
           width={620}
         />
         <div style={{ width: 1010 }}>

@@ -7,14 +7,14 @@ import { C, F, clampI, rise } from "../theme";
 // card on the home page, carrying the Shadow Cloak Maelis left.
 export const Fallen: React.FC = () => {
   const frame = useCurrentFrame();
-  const heir = 150;
+  const heir = 88;
   return (
     <Paper>
       <AbsoluteFill style={{ padding: "100px 120px", flexDirection: "row", alignItems: "center", gap: 70 }}>
         <TitleBlock
           label="The Hall of the Fallen"
           title="The stone remembers. The next hero inherits."
-          sub="Every dead hero gets a stone naming the hands that carried them. Their newest item passes to the next hero."
+          sub="A dead hero gets a stone naming the hands that carried them. Their newest item passes to the next hero."
           width={640}
         />
         <div style={{ width: 1000, position: "relative", height: 900 }}>

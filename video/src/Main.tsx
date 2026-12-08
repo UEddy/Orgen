@@ -5,7 +5,7 @@ import { TransitionSeries, linearTiming } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { NARRATION, SCENES, TRANSITION, VOICE_START } from "./scenes";
 
-// The whole demo: every scene in order, with a short cross-fade between them,
+// The whole demo: each scene in order, with a short cross-fade between them,
 // and the narration on top.
 export const Main: React.FC = () => (
   <AbsoluteFill>
