@@ -17,7 +17,7 @@ Two things make it different:
   encounter from fixed parts; the next day the tavern votes, and the winner
   joins the deck with its forger's name on it, and on any tombstone it causes.
 
-> Live on the Onyx testnet: *link added at deploy (Dec 13)*
+> Test deploy live on the Onyx testnet: [orgen_rc1](https://onyx.testnets.gno.land/r/g1yft3tl5e3e9w36gmns4p8vxnap889udld824lk/orgen_rc1). The final path `orgen` follows on Dec 13.
 
 ## Judge it in 2 minutes
 
