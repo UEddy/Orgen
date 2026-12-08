@@ -45,7 +45,7 @@ tombstone names the forger too.
 
 | Piece | What it does |
 |---|---|
-| Rounds | 2 or 3 choices, one vote per address, closed after the round length (1 hour by default). The choice with the most votes is played; a tie is broken by a die. |
+| Rounds | 2 or 3 choices, one vote per address, closed after the round length (1 hour by default; the live game runs 5-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
 | Resolution | Nothing runs on a timer. The first call after the deadline (a vote or **Roll the dice**) resolves the round. One call resolves at most one round, so gas stays flat after a long idle period. |
 | Death | At 0 HP the run is archived with its depth, rounds, cause, forger and players, and a new hero is born. |
