@@ -384,9 +384,10 @@ func quorumMet() bool {
 }
 
 // quorumReady reports whether the current round can roll before its clock
-// runs out: its quorum has voted and it has been open for QuorumGrace.
+// runs out: its quorum has voted and it has been open for QuorumGrace. A
+// quorum of one (a lone player) doesn't wait for the grace period.
 func quorumReady(now int64) bool {
-	return quorumMet() && now >= roundOpened+QuorumGrace
+	return quorumMet() && (recentVoters.Size() <= 1 || now >= roundOpened+QuorumGrace)
 }
 
 // rememberVoters adds the closing round's voters to the quorum and drops

@@ -296,17 +296,21 @@ func TestQuorumRollsTheRoundEarly(cur realm, t *testing.T) {
 
 func TestANewRoundGivesNewcomersAMoment(cur realm, t *testing.T) {
 	reset()
-	expectQuorum(alice)
+	expectQuorum(alice, bob)
 	testing.SetRealm(testing.NewUserRealm(alice))
+	Vote(cross(cur), 1, 0)
+	testing.SetRealm(testing.NewUserRealm(bob))
 	Vote(cross(cur), 1, 0) // rolls round 1; round 2 opens now
 	uassert.Equal(t, 2, roundID)
 
-	// Alice is fast: her vote completes the quorum inside the grace period,
-	// so the round stays open for a newcomer.
+	// Alice and bob are fast: their votes complete the quorum inside the
+	// grace period, so the round stays open for a newcomer.
+	Vote(cross(cur), 2, 0)
+	testing.SetRealm(testing.NewUserRealm(alice))
 	Vote(cross(cur), 2, 0)
 	uassert.Equal(t, 2, roundID)
 	uassert.True(t, strings.Contains(Render(""), "Everyone is in"))
-	Advance(cross(cur)) // still inside the grace period: nothing happens
+	uassert.AbortsContains(t, cur, "roll the dice from", func() { Advance(cross(cur)) })
 	uassert.Equal(t, 2, roundID)
 
 	testing.SetRealm(testing.NewUserRealm(carol))
@@ -317,17 +321,28 @@ func TestANewRoundGivesNewcomersAMoment(cur realm, t *testing.T) {
 	afterGrace()
 	Advance(cross(cur))
 	uassert.Equal(t, 3, roundID)
-	uassert.Equal(t, 2, getEntry(2).Hands)
+	uassert.Equal(t, 3, getEntry(2).Hands)
 }
 
-func TestTheQuorumWaitsForHandsFromTheLastThreeRounds(cur realm, t *testing.T) {
+func TestALonePlayerNeverWaits(cur realm, t *testing.T) {
+	reset()
+	expectQuorum(alice)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	for n := 1; n <= 3; n++ {
+		hero.HP = MaxHP
+		Vote(cross(cur), n, 0) // no time passes: each vote still rolls
+		uassert.Equal(t, n+1, roundID)
+	}
+}
+
+func TestTheQuorumWaitsForHandsFromTheLastTwoRounds(cur realm, t *testing.T) {
 	reset()
 	expectQuorum()
 	testing.SetRealm(testing.NewUserRealm(bob))
 	Vote(cross(cur), 1, 0) // round 1: bob alone rolls it
-	// Rounds 2 to 4: only alice plays. Bob voted in one of the last three
+	// Rounds 2 and 3: only alice plays. Bob voted in one of the last two
 	// rounds, so each round waits for him and runs on its clock.
-	for n := 2; n <= 4; n++ {
+	for n := 2; n <= 3; n++ {
 		afterGrace()
 		testing.SetRealm(testing.NewUserRealm(alice))
 		Vote(cross(cur), n, 0)
@@ -335,13 +350,12 @@ func TestTheQuorumWaitsForHandsFromTheLastThreeRounds(cur realm, t *testing.T) {
 		testing.SkipHeights(blocksPerHour + 1)
 		Advance(cross(cur))
 	}
-	// Bob hasn't voted in the last three rounds, so round 5 no longer
-	// waits for him: alice's vote rolls it at once.
-	afterGrace()
+	// Bob hasn't voted in the last two rounds, so round 4 no longer waits
+	// for him: alice's vote rolls it at once.
 	uassert.False(t, recentVoters.Has(bob.String()))
-	Vote(cross(cur), 5, 0)
-	uassert.Equal(t, 6, roundID)
-	uassert.True(t, getEntry(5).Early)
+	Vote(cross(cur), 4, 0)
+	uassert.Equal(t, 5, roundID)
+	uassert.True(t, getEntry(4).Early)
 }
 
 func TestAPriceTheHeroCantPayDoesNothing(cur realm, t *testing.T) {
@@ -823,4 +837,23 @@ var forgeHands = []address{
 	"g1dpskuep3xuqqqqqqqqqqqqqqqqqqqqqq20f4xu",
 	"g1dpskuep38qqqqqqqqqqqqqqqqqqqqqqqhaxpkq",
 	"g1dpskuep38yqqqqqqqqqqqqqqqqqqqqqqgd482q",
+}
+
+func TestARepeatVoteAfterTheClockIsNotALateVote(cur realm, t *testing.T) {
+	reset()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Vote(cross(cur), 1, 0)
+	testing.SkipHeights(blocksPerHour + 1)
+	Vote(cross(cur), 1, 0) // a double click after the clock: rolls the round
+	uassert.Equal(t, 2, roundID)
+	uassert.Equal(t, 0, getHand(alice).LateRound)
+	uassert.False(t, strings.Contains(Render("hand/"+alice.String()), "came after the clock"))
+
+	// Bob never voted in round 2: his vote after the clock is late.
+	quorumOff = true // keep round 2 on its clock
+	Vote(cross(cur), 2, 0)
+	testing.SkipHeights(blocksPerHour + 1)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Vote(cross(cur), 2, 1)
+	uassert.Equal(t, 2, getHand(bob).LateRound)
 }

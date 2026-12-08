@@ -10,7 +10,7 @@ the run goes into the Hall of the Fallen with the address of every player who
 voted in it.
 
 A round doesn't have to wait for its clock. Once everyone who voted in the
-last three rounds has voted again, the vote that completes the set rolls the
+last two rounds has voted again, the vote that completes the set rolls the
 dice in the same transaction. A small group can play round after round
 without waiting.
 
@@ -34,8 +34,9 @@ Live on the Onyx testnet:
 1. Open the realm page. It shows the hero, the current encounter and, for
    each move, its odds right now and what it wins or loses.
 2. Click **Vote →** next to a choice. Adena opens with the transaction filled
-   in. If you're alone, or everyone from the last three rounds has now
-   voted, your vote rolls the dice at once. Otherwise it starts the round's clock, and
+   in. If you're playing alone, your vote rolls the dice at once. With
+   others, the vote that completes the round rolls it, once the round has
+   been open 15 seconds. Otherwise it starts the round's clock, and
    the page shows who it is waiting for.
 3. Reload the page. It shows the outcome and what the other moves would have
    done with the same throw. If the clock ran out first, click
@@ -87,7 +88,7 @@ round under "They warned against it".
 | Piece | What it does |
 |---|---|
 | Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 2-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
-| Instant roll | A round rolls as soon as every address that voted in the last 3 rounds has voted. A new round stays open at least 15 seconds first, so a newcomer always has a moment to get a vote in; a set that completes sooner can be rolled with **Roll the dice** once that time is up. The very first round rolls on its first vote. With more than 50 recent voters, rounds go back to the clock, so the check never grows with the crowd. |
+| Instant roll | A round rolls as soon as every address that voted in the last 2 rounds has voted. A lone player's rounds roll on each vote. With two or more recent players, a new round stays open at least 15 seconds first, so a newcomer always has a moment to get a vote in; a set that completes sooner can be rolled with **Roll the dice** once that time is up. The very first round rolls on its first vote. With more than 50 recent voters, rounds go back to the clock, so the check never grows with the crowd. |
 | Prices | Some moves cost gold or an item and need no roll. If the House picks one the hero can't pay for, nothing happens and the round is spent. The page marks such moves before anyone votes. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
 | Resolution | Nothing runs on a timer. A round resolves on the vote that completes it, or on the first call after the deadline: **Roll the dice**, or a late vote. A late vote isn't counted, but the roll it triggered stands. One call resolves at most one round, so gas stays flat after a long idle period. |

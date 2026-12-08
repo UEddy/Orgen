@@ -67,7 +67,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	open := round.Open(now)
 	counts := round.Counts()
 	b.WriteString(tallyBoard(enc, counts, roundID) + "\n\n")
-	b.WriteString("| Move | Odds | If it works | If it fails | Votes | |\n|---|---|---|---|---|---|\n")
+	b.WriteString("| Move | Odds | If it works | If it fails | |\n|---|---|---|---|---|\n")
 	for i, c := range enc.Choices {
 		action := "—"
 		if open {
@@ -77,8 +77,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		if c.Dice != "" {
 			lose = effectText(c.Lose)
 		}
-		b.WriteString("| **" + c.Label + "** | " + oddsText(c) + " | " + effectText(c.Win) + " | " + lose + " | " +
-			strconv.Itoa(counts[i]) + " | " + action + " |\n")
+		b.WriteString("| **" + c.Label + "** | " + oddsText(c) + " | " + effectText(c.Win) + " | " + lose + " | " + action + " |\n")
 	}
 	b.WriteString("\n")
 	if open && !clockStarted() {
@@ -141,8 +140,8 @@ func quorumText() string {
 	}
 	now := time.Now().Unix()
 	if quorumMet() {
-		if now < roundOpened+QuorumGrace {
-			return "⚡ **Everyone is in.** The round can roll from " + clock(roundOpened+QuorumGrace) +
+		if !quorumReady(now) {
+			return "⚡ **Everyone is in.** The round can roll from " + clockSec(roundOpened+QuorumGrace) +
 				" (a new round stays open " + strconv.FormatInt(QuorumGrace, 10) + " seconds for newcomers): [🎲 **Roll the dice**](" +
 				txlink.Realm(pkgPath).Call("Advance") + ")"
 		}
@@ -193,7 +192,8 @@ func heirText() string {
 	if r == nil || r.Heirloom == 0 {
 		return ""
 	}
-	return "*" + hero.Name + " carries the " + items[r.Heirloom-1].Name + ", left by [" + hero.HeirOf + "](" + webPath + ":fallen/" + strconv.Itoa(r.ID) + ").*\n\n"
+	return "*" + hero.Name + " carries the " + items[r.Heirloom-1].Name + ", left by [" + hero.HeirOf + "](" + webPath + ":fallen/" + strconv.Itoa(r.ID) +
+		"), who fell to " + r.Cause + ".*\n\n"
 }
 
 // omenProgress shows today's live goal for tomorrow's omen.
@@ -244,7 +244,7 @@ func renderRound(res *mux.ResponseWriter, req *mux.Request) {
 		if c.Dice != "" {
 			lose = effectText(c.Lose)
 		}
-		b.WriteString("| " + strconv.Itoa(i) + " | " + c.Label + mark + " | " + checkText(c) + " | " + effectText(c.Win) + " | " + lose +
+		b.WriteString("| " + strconv.Itoa(i) + " | " + c.Label + mark + " | " + checkTextAt(c, unpackBonus(e.Bonuses, c.Kind)) + " | " + effectText(c.Win) + " | " + lose +
 			" | " + strconv.Itoa(e.Counts[i]) + " |\n")
 	}
 	b.WriteString("\n" + entryStory(e) + "\n\n")
@@ -664,8 +664,8 @@ func renderHow(res *mux.ResponseWriter, req *mux.Request) {
 		"Ties are broken by a die.\n\n")
 	b.WriteString("**Instant roll.** A round doesn't always wait for its clock. Once every hand that voted in any of the last " + strconv.Itoa(QuorumRounds) +
 		" rounds has voted again, the vote that completes the set rolls the dice in the same transaction. Playing alone, every vote rolls at once. " +
-		"A new round stays open at least " + strconv.FormatInt(QuorumGrace, 10) + " seconds, so a newcomer always has a moment to join; a set that completes " +
-		"sooner can be rolled with *Roll the dice* once that time is up. With more than " + strconv.Itoa(QuorumCap) + " recent hands, rounds wait for the clock.\n\n")
+		"With two or more players, a new round stays open at least " + strconv.FormatInt(QuorumGrace, 10) + " seconds, so a newcomer always has a moment to join; " +
+		"a set that completes sooner can be rolled with *Roll the dice* once that time is up. With more than " + strconv.Itoa(QuorumCap) + " recent hands, rounds wait for the clock.\n\n")
 	b.WriteString("**The roads not taken.** The same throw is applied to every move, not only the one the House picked, " +
 		"so each round shows what the other roads would have brought. When the House's move fails and yours would have worked, " +
 		"you get a point of 🔮 foresight. Three make you a **Seer**.\n\n")
@@ -799,7 +799,7 @@ func oddsText(c Choice) string {
 		return "no roll"
 	}
 	mod := itemBonus(c.Kind) + omen
-	return checkText(c) + ": **" + strconv.Itoa(chancePercent(c.Dice, mod, c.DC)) + "%**"
+	return checkTextAt(c, itemBonus(c.Kind)) + ": **" + strconv.Itoa(chancePercent(c.Dice, mod, c.DC)) + "%**"
 }
 
 // effectText writes an effect for people, e.g. "+2 gold, 1 floor down".
@@ -828,12 +828,13 @@ func effectText(e Effect) string {
 	return strings.Join(parts, ", ")
 }
 
-func checkText(c Choice) string {
+// checkTextAt writes a choice's check with the given item bonus.
+func checkTextAt(c Choice, bonus int) string {
 	if c.Dice == "" {
 		return "no roll"
 	}
 	t := c.Kind.String() + " · " + c.Dice + " vs " + strconv.Itoa(c.DC)
-	if bonus := itemBonus(c.Kind); bonus > 0 {
+	if bonus > 0 {
 		t += " (+" + strconv.Itoa(bonus) + " items)"
 	}
 	return t
@@ -938,6 +939,10 @@ func duration(s int64) string {
 
 func clock(t int64) string {
 	return time.Unix(t, 0).UTC().Format("Jan 2, 15:04 UTC")
+}
+
+func clockSec(t int64) string {
+	return time.Unix(t, 0).UTC().Format("15:04:05 UTC")
 }
 
 func plural(n int, one, many string) string {

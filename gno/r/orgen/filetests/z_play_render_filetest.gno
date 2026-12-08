@@ -56,15 +56,15 @@ func main(cur realm) {
 //
 // ![Votes so far: Pay 2 gold for a fortune 0, Ask for one free 0, Kiss it 0](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MjAiIGhlaWdodD0iMTg0IiB2aWV3Qm94PSIwIDAgNzIwIDE4NCIgZm9udC1mYW1pbHk9Iklvd2FuIE9sZCBTdHlsZSxQYWxhdGlubyBMaW5vdHlwZSxQYWxhdGlubyxCb29rIEFudGlxdWEsR2VvcmdpYSxzZXJpZiI+PHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjcxNCIgaGVpZ2h0PSIxNzgiIHJ4PSI4IiBmaWxsPSIjNkI0QTJFIi8+PHJlY3QgeD0iMTMiIHk9IjEzIiB3aWR0aD0iNjk0IiBoZWlnaHQ9IjE1OCIgcng9IjQiIGZpbGw9IiMyRjNCMzYiLz48dGV4dCB4PSIzNCIgeT0iNDQiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtc3R5bGU9Iml0YWxpYyIgZmlsbD0iI0VERUFFMCIgb3BhY2l0eT0iLjg1Ij5Sb3VuZCAzIMK3IHRoZSBoYW5kcyBzbyBmYXI8L3RleHQ+PHRleHQgeD0iMzQiIHk9Ijc2IiBmb250LXNpemU9IjE3IiBmaWxsPSIjRURFQUUwIj4wICBQYXkgMiBnb2xkIGZvciBhIGZvcnR1bmU8L3RleHQ+PHRleHQgeD0iMzMwIiB5PSI3NiIgZm9udC1zaXplPSIxNCIgZm9udC1zdHlsZT0iaXRhbGljIiBmaWxsPSIjRURFQUUwIiBvcGFjaXR5PSIuNSI+bm8gaGFuZHMgeWV0PC90ZXh0Pjx0ZXh0IHg9IjM0IiB5PSIxMTYiIGZvbnQtc2l6ZT0iMTciIGZpbGw9IiNFREVBRTAiPjEgIEFzayBmb3Igb25lIGZyZWU8L3RleHQ+PHRleHQgeD0iMzMwIiB5PSIxMTYiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtc3R5bGU9Iml0YWxpYyIgZmlsbD0iI0VERUFFMCIgb3BhY2l0eT0iLjUiPm5vIGhhbmRzIHlldDwvdGV4dD48dGV4dCB4PSIzNCIgeT0iMTU2IiBmb250LXNpemU9IjE3IiBmaWxsPSIjRURFQUUwIj4yICBLaXNzIGl0PC90ZXh0Pjx0ZXh0IHg9IjMzMCIgeT0iMTU2IiBmb250LXNpemU9IjE0IiBmb250LXN0eWxlPSJpdGFsaWMiIGZpbGw9IiNFREVBRTAiIG9wYWNpdHk9Ii41Ij5ubyBoYW5kcyB5ZXQ8L3RleHQ+PC9zdmc+)
 //
-// | Move | Odds | If it works | If it fails | Votes | |
-// |---|---|---|---|---|---|
-// | **Pay 2 gold for a fortune** | no roll | +3 HP, -2 gold | — | 0 | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=0&roundNumber=3) |
-// | **Ask for one free** | Wits · 2d6 vs 8: **42%** | the Sage's Charm | -1 gold | 0 | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=1&roundNumber=3) |
-// | **Kiss it** | Luck · 1d6 vs 5: **33%** | +6 gold | -2 HP | 0 | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=2&roundNumber=3) |
+// | Move | Odds | If it works | If it fails | |
+// |---|---|---|---|---|
+// | **Pay 2 gold for a fortune** | no roll | +3 HP, -2 gold | — | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=0&roundNumber=3) |
+// | **Ask for one free** | Wits · 2d6 vs 8: **42%** | the Sage's Charm | -1 gold | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=1&roundNumber=3) |
+// | **Kiss it** | Luck · 1d6 vs 5: **33%** | +6 gold | -2 HP | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=2&roundNumber=3) |
 //
 // ⏳ **The clock starts at the first vote.** Then the Lantern House has 1 h to decide. One vote per address.
 //
-// ⚡ **Instant roll.** The dice roll the moment every hand from the last 3 rounds has voted (0 of 3 so far), without waiting for the clock. Waiting for [g1v9kxjc…kcn4](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:hand/g1v9kxjcm9qqqqqqqqqqqqqqqqqqqqqqqqhkkcn4), [g1vdshym…n47h](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:hand/g1vdshymmvqqqqqqqqqqqqqqqqqqqqqqqqlxn47h), [g1vfhkyq…j5a8](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:hand/g1vfhkyqqqqqqqqqqqqqqqqqqqqqqqqqqq99j5a8).
+// ⚡ **Instant roll.** The dice roll the moment every hand from the last 2 rounds has voted (0 of 3 so far), without waiting for the clock. Waiting for [g1v9kxjc…kcn4](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:hand/g1v9kxjcm9qqqqqqqqqqqqqqqqqqqqqqqqhkkcn4), [g1vdshym…n47h](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:hand/g1vdshymmvqqqqqqqqqqqqqqqqqqqqqqqqlxn47h), [g1vfhkyq…j5a8](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:hand/g1vfhkyqqqqqqqqqqqqqqqqqqqqqqqqqqq99j5a8).
 //
 // *New here? Install [Adena](https://adena.app), get free test GNOT from the [faucet](https://faucet.gno.land), then click **Vote →**. Steps are at the bottom of the page.*
 //

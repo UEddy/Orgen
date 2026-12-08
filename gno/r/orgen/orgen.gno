@@ -50,9 +50,10 @@ const (
 	QuorumCap = 50
 	// QuorumRounds is how many past rounds the quorum looks back over: a
 	// hand that voted in any of them is waited for.
-	QuorumRounds = 3
+	QuorumRounds = 2
 	// QuorumGrace is how long a new round stays open before it can roll
-	// early, so a newcomer always has a moment to get a vote in.
+	// early, so a newcomer always has a moment to get a vote in. A lone
+	// player's rounds don't wait for it.
 	QuorumGrace = int64(15)
 	// idleWindow is how long an empty round stays open. The real clock
 	// starts at the first vote.
@@ -145,7 +146,11 @@ func Vote(cur realm, roundNumber int, choice int) {
 		if roundID != before && roundNumber == before {
 			// This call rolled the round the caller meant to vote in. Keep
 			// the roll (a panic would undo it) and tell the caller.
-			touch(caller).LateRound = before
+			if old, ok := rounds.Get(pad(before)).(*roundvote.Round); ok {
+				if _, voted := old.Ballot(caller); !voted {
+					touch(caller).LateRound = before
+				}
+			}
 			chain.Emit("LateVote", "round", strconv.Itoa(before), "voter", caller.String())
 			return
 		}
@@ -205,6 +210,9 @@ func Advance(cur realm) {
 	catchUp(now)
 	if quorumReady(now) {
 		resolve(now)
+	} else if quorumMet() {
+		panic("orgen: everyone is in, but a new round stays open " + strconv.FormatInt(QuorumGrace, 10) +
+			" seconds for newcomers; roll the dice from " + clockSec(roundOpened+QuorumGrace))
 	}
 }
 

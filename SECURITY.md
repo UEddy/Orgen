@@ -38,15 +38,16 @@ The keeper is the deploying address, held in `p/nt/ownable`.
   read of at most 200 ballots to credit the players who called it
   (`maxCallers`). Test: `TestCallersWhoseRoadWouldHaveWorkedGetForesight`.
 - The instant roll checks one counter against the size of the recent voter
-  set: every address that voted in the last 3 rounds (`QuorumRounds`). Each
+  set: every address that voted in the last 2 rounds (`QuorumRounds`). Each
   round adds at most 51 ballots (`QuorumCap` + 1) and drops addresses older
-  than 3 rounds, so the set never holds more than about 150. With more than
+  than 2 rounds, so the set never holds more than about 100. With more than
   50 recent voters, rounds go back to the clock. Tests:
-  `TestQuorumRollsTheRoundEarly`, `TestTheQuorumWaitsForHandsFromTheLastThreeRounds`,
+  `TestQuorumRollsTheRoundEarly`, `TestTheQuorumWaitsForHandsFromTheLastTwoRounds`,
   `TestBigRoundsFallBackToTheClock`.
-- A new round can't roll early for its first 15 seconds (`QuorumGrace`), so
-  a fast regular can't close every round before a newcomer's vote lands.
-  Test: `TestANewRoundGivesNewcomersAMoment`.
+- When two or more players are in the quorum, a new round can't roll early
+  for its first 15 seconds (`QuorumGrace`), so a fast group can't close
+  every round before a newcomer's vote lands. A lone player isn't held back.
+  Tests: `TestANewRoundGivesNewcomersAMoment`, `TestALonePlayerNeverWaits`.
 - `catchUp` resolves at most one round per call, however
   long the game sat idle. An empty round's clock doesn't start until its
   first vote, so idle days never pile up rounds. Tests: `TestCatchUpIsBounded`,
