@@ -1,6 +1,8 @@
 package orgen
 
 import (
+	"chain"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -39,18 +41,31 @@ func reset() {
 	encSeq = 0
 	bandDeck = [][]int{{}, {}, {}}
 	hands = avl.NewTree()
-	totalVotes, deepestDepth, forgedInDeck, forgeProposals, roundsWithVotes = 0, 0, 0, 0, 0
+	totalVotes, deepestDepth, forgedMet, forgeProposals, roundsWithVotes = 0, 0, 0, 0, 0
 	deepestHero = ""
 	dayHands, dayReturning, prevDayHands, omen = 0, 0, 0, 0
 	omenDays = avl.NewTree()
 	proposalSeq = 0
-	pool = []*Proposal{}
-	poolDay = 0
-	ballot = nil
-	ballotProps = []*Proposal{}
-	ballotDay = 0
+	forgedToday, forgeDay = 0, 0
+	waiting = [][]*Proposal{{}, {}, {}}
 	forgeLog = avl.NewTree()
+	lastVoters = avl.NewTree()
+	quorumIn = 0
 	setup(time.Now().Unix())
+	// Most tests play rounds that run on their clock; the instant-roll
+	// tests turn the quorum back on with expectQuorum.
+	quorumOff = true
+}
+
+// expectQuorum makes the given hands the last round's voters, so the
+// current round rolls as soon as all of them have voted.
+func expectQuorum(addrs ...address) {
+	quorumOff = false
+	quorumIn = 0
+	lastVoters = avl.NewTree()
+	for _, a := range addrs {
+		lastVoters.Set(a.String(), true)
+	}
 }
 
 // force replaces the current round's encounter with the one titled title.
@@ -227,6 +242,67 @@ func TestLateVoteRollsTheDiceAndTheRollStands(cur realm, t *testing.T) {
 	uassert.Equal(t, 1, round.Total())
 }
 
+func TestFirstVoteOnAFreshGameRollsAtOnce(cur realm, t *testing.T) {
+	reset()
+	expectQuorum() // a fresh deploy: nobody voted last round
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.True(t, strings.Contains(Render(""), "The first vote rolls the dice at once"))
+	Vote(cross(cur), 1, 0)
+	e := getEntry(1)
+	urequire.True(t, e != nil, "round 1 did not roll")
+	uassert.True(t, e.Early)
+	uassert.Equal(t, 2, roundID)
+	uassert.False(t, clockStarted())
+
+	// Playing alone, every vote rolls at once: alice is the whole quorum.
+	Vote(cross(cur), 2, 0)
+	uassert.Equal(t, 2, chronicle.Size())
+	uassert.Equal(t, 3, roundID)
+}
+
+func TestQuorumRollsTheRoundEarly(cur realm, t *testing.T) {
+	reset()
+	expectQuorum(alice, bob)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Vote(cross(cur), 1, 0)
+	// A newcomer's vote counts but does not complete the quorum.
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Vote(cross(cur), 1, 1)
+	uassert.Equal(t, 0, chronicle.Size())
+	page := Render("")
+	uassert.True(t, strings.Contains(page, "1 of 2 so far"))
+	uassert.True(t, strings.Contains(page, "Waiting for [g1vfhkyq"))
+
+	// Bob was the last hand from the round before: his vote rolls the dice.
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Vote(cross(cur), 1, 0)
+	e := getEntry(1)
+	urequire.True(t, e != nil, "the quorum did not roll round 1")
+	uassert.True(t, e.Early)
+	uassert.Equal(t, 3, e.Hands)
+	uassert.Equal(t, 0, e.Choice)
+
+	// The three of them are the next round's quorum.
+	uassert.Equal(t, 3, lastVoters.Size())
+	uassert.Equal(t, 0, quorumIn)
+}
+
+func TestBigRoundsFallBackToTheClock(cur realm, t *testing.T) {
+	reset()
+	expectQuorum()
+	now := time.Now().Unix()
+	startClock(now)
+	for i := 0; i <= QuorumCap; i++ {
+		voter := chain.PackageAddress("gno.land/r/test/hand" + strconv.Itoa(i))
+		urequire.NoError(t, round.Vote(voter, 0, now))
+	}
+	rememberVoters()
+	uassert.True(t, quorumOff)
+	uassert.Equal(t, 0, lastVoters.Size())
+	uassert.False(t, quorumMet())
+	uassert.True(t, strings.Contains(quorumText(), "when the clock runs out"))
+}
+
 func TestTieIsBrokenByADie(cur realm, t *testing.T) {
 	reset()
 	force(t, "The Cellar Door")
@@ -340,14 +416,14 @@ func TestEveryRoadGetsTheSameThrow(cur realm, t *testing.T) {
 	Advance(cross(cur))
 
 	e := getEntry(1)
-	urequire.Equal(t, len(enc.Choices), len(e.Roads))
+	urequire.Equal(t, len(enc.Choices), len(e.Roads()))
 	// The road taken is the roll that was applied.
-	uassert.Equal(t, e.Total, e.Roads[e.Choice].Total)
-	uassert.Equal(t, e.Success, e.Roads[e.Choice].Success)
+	uassert.Equal(t, e.Total, e.Roads()[e.Choice].Total)
+	uassert.Equal(t, e.Success, e.Roads()[e.Choice].Success)
 	// Every road is checked against the same throw and can be recomputed.
 	check := dice.Sub(dice.Seed(e.SeedInput), "check")
 	for i, c := range enc.Choices {
-		r := e.Roads[i]
+		r := e.Roads()[i]
 		if c.Dice == "" {
 			uassert.False(t, r.Checked)
 			uassert.True(t, r.Success)
@@ -385,6 +461,20 @@ func TestCallersWhoseRoadWouldHaveWorkedGetForesight(cur realm, t *testing.T) {
 	getHand(alice).CalledIt = 3
 	uassert.Equal(t, "Seer", title(getHand(alice)))
 	uassert.True(t, strings.Contains(Render("hand/"+alice.String()), "Called it | 3"))
+}
+
+func TestBonusesPackIntoOneNumber(t *testing.T) {
+	for f := 0; f <= MaxItemBonus; f++ {
+		for s := 0; s <= MaxItemBonus; s++ {
+			for w := 0; w <= MaxItemBonus; w++ {
+				p := f + 4*s + 16*w
+				uassert.Equal(t, f, unpackBonus(p, KindFight))
+				uassert.Equal(t, s, unpackBonus(p, KindSneak))
+				uassert.Equal(t, w, unpackBonus(p, KindWits))
+				uassert.Equal(t, 0, unpackBonus(p, KindLuck))
+			}
+		}
+	}
 }
 
 // ── Items ────────────────────────────────────────────────────────────────
@@ -474,38 +564,42 @@ func setRoundLength(s int64) {
 func TestForgeFlow(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Forge(cross(cur), 8, 1, itemEmberAxe, 1) // a Troll, deeps, axe, medium risk
+	deck := encounters.Size()
+	Forge(cross(cur), 8, 0, itemEmberAxe, 1) // a Troll, shallows, axe, medium risk
 	uassert.AbortsWithMessage(t, cur, "orgen: you already forged today; come back tomorrow", func() {
 		Forge(cross(cur), 0, 0, 0, 0)
 	})
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Forge(cross(cur), 1, 0, 0, 0)
+	Forge(cross(cur), 1, 0, 0, 0) // a Goblin, shallows
+
+	// Both join the deck at once, with their forgers' names on them.
+	uassert.Equal(t, deck+2, encounters.Size())
+	troll := mustEncounter(encSeq - 1)
+	uassert.Equal(t, "A Troll Bars the Way", troll.Title)
+	uassert.Equal(t, alice.String(), troll.Forger.String())
+	uassert.Equal(t, 2, len(waiting[BandShallow]))
 	uassert.True(t, strings.Contains(Render("forge"), "A Troll Bars the Way"))
+	uassert.True(t, strings.Contains(Render(""), "Next up:** A Troll Bars the Way"))
 
-	// Next day the proposals are on the ballot.
-	testing.SkipHeights(blocksPerDay)
+	// The next round in the shallows is the Troll, then the Goblin.
 	testing.SetRealm(testing.NewUserRealm(carol))
+	Vote(cross(cur), 1, 0)
+	testing.SkipHeights(blocksPerHour + 1)
 	Advance(cross(cur))
-	urequire.True(t, ballot != nil, "ballot should be open")
-	uassert.Equal(t, 2, len(ballotProps))
-	ForgeVote(cross(cur), 1)
+	// One round moves the hero at most one floor, so they are still in the
+	// shallows.
+	urequire.Equal(t, BandShallow, bandOf(hero.Depth))
+	uassert.Equal(t, troll.ID, roundEnc)
+	uassert.Equal(t, 1, getHand(alice).ForgeMet)
+	uassert.Equal(t, 1, forgedMet)
+	uassert.Equal(t, 1, len(waiting[BandShallow]))
+	uassert.True(t, strings.Contains(Render("forge"), "met in [round 2]"))
+
+	// A card forged for the deeps waits for the hero to get there.
+	testing.SkipHeights(blocksPerDay)
 	testing.SetRealm(testing.NewUserRealm(dave))
-	ForgeVote(cross(cur), 1)
-	uassert.AbortsWithMessage(t, cur, "orgen: you already voted in today's forge", func() { ForgeVote(cross(cur), 2) })
-	uassert.AbortsContains(t, cur, "is not on today's ballot", func() { ForgeVote(cross(cur), 99) })
-
-	// The day after, the Troll joins the deck with Alice's name on it.
-	deck := encounters.Size()
-	testing.SkipHeights(blocksPerDay)
-	testing.SetRealm(testing.NewUserRealm(carol))
-	Advance(cross(cur))
-	uassert.Equal(t, deck+1, encounters.Size())
-	e := mustEncounter(encSeq)
-	uassert.Equal(t, "A Troll Bars the Way", e.Title)
-	uassert.Equal(t, alice.String(), e.Forger.String())
-	uassert.Equal(t, BandDeep, e.Band)
-	uassert.Equal(t, 1, getHand(alice).ForgeWins)
-	uassert.Equal(t, 1, forgedInDeck)
+	Forge(cross(cur), 3, BandDeep, 0, 2)
+	uassert.Equal(t, 1, len(waiting[BandDeep]))
 }
 
 func TestForgeValidationAndCap(cur realm, t *testing.T) {

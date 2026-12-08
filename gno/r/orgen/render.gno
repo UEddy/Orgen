@@ -1,6 +1,7 @@
 package orgen
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -75,13 +76,15 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("\n")
 	if open && !clockStarted() {
 		b.WriteString("⏳ **The clock starts at the first vote.** Then the Lantern House has " + duration(roundLength) +
-			" to decide. One vote per address.\n\n")
+			" to decide. One vote per address.\n\n" + quorumText() + "\n\n")
 	} else if open {
 		b.WriteString("⏳ **Voting closes in " + duration(round.Deadline()-now) + "** (" + clock(round.Deadline()) + "). " +
-			plural(round.Total(), "hand has", "hands have") + " voted. One vote per address.\n\n")
+			plural(round.Total(), "hand has", "hands have") + " voted. One vote per address.\n\n" + quorumText() + "\n\n")
 	} else {
 		b.WriteString("⌛ **Time is up.** The next action rolls the dice: [🎲 **Roll the dice**](" + txlink.Realm(pkgPath).Call("Advance") + ")\n\n")
 	}
+
+	b.WriteString(nextUpText() + "\n\n")
 
 	if e := lastEntry(); e != nil {
 		b.WriteString("## Last round\n\n")
@@ -91,7 +94,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		}
 		b.WriteString(roadsText(e))
 		b.WriteString("[Round " + strconv.Itoa(e.Round) + " in full](" + webPath + ":round/" + strconv.Itoa(e.Round) +
-			") · [Check this roll yourself](" + webPath + ":verify/" + strconv.Itoa(e.Round) + ")\n\n")
+			") · [Check this roll yourself](" + webPath + ":verify/" + strconv.Itoa(e.Round) + ") · " + shareLink(e) + "\n\n")
 	}
 
 	b.WriteString("## First time at the Lantern House?\n\n")
@@ -104,6 +107,47 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		", " + plural(chronicle.Size(), "round", "rounds") + " rolled, " + plural(runID-1, "hero", "heroes") + " fallen.*\n\n")
 	b.WriteString("Building an AI agent? Read [the agent brief](" + webPath + ":agent): your agent can join the party with one vote, like anyone else.\n")
 	res.Write(b.String())
+}
+
+// nextUpText says which forged encounter the hero meets next, or invites
+// the reader to forge one.
+func nextUpText() string {
+	band := bandOf(hero.Depth)
+	if line := waiting[band]; len(line) > 0 {
+		p := line[0]
+		return "⚒️ **Next up:** " + mustEncounter(p.EncID).Title + ", forged by " + handLink(p.Forger) +
+			". [See the forge](" + webPath + ":forge)"
+	}
+	return "⚒️ **Next up:** a card from the deck, unless you [forge one](" + webPath + ":forge). A forged encounter goes first."
+}
+
+// quorumText tells who the current round is waiting for before it can roll
+// early.
+func quorumText() string {
+	if quorumOff {
+		return "The dice roll when the clock runs out."
+	}
+	n := lastVoters.Size()
+	if n == 0 {
+		return "⚡ **The first vote rolls the dice at once.**"
+	}
+	var waiting []string
+	lastVoters.Iterate("", "", func(k string, _ any) bool {
+		if _, ok := round.Ballot(address(k)); !ok {
+			waiting = append(waiting, handLink(address(k)))
+		}
+		return len(waiting) >= 5
+	})
+	s := "⚡ **Instant roll.** The dice roll the moment every hand from last round has voted (" +
+		strconv.Itoa(quorumIn) + " of " + strconv.Itoa(n) + " so far), without waiting for the clock."
+	if len(waiting) > 0 {
+		s += " Waiting for " + strings.Join(waiting, ", ")
+		if n-quorumIn > len(waiting) {
+			s += " and " + strconv.Itoa(n-quorumIn-len(waiting)) + " more"
+		}
+		s += "."
+	}
+	return s
 }
 
 func omenAlert() string {
@@ -167,12 +211,13 @@ func renderRound(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString(s + "\n\n")
 	}
 	b.WriteString(roadsText(e))
-	b.WriteString("[Check this roll yourself](" + webPath + ":verify/" + strconv.Itoa(n) + ")\n\n")
+	b.WriteString("[Check this roll yourself](" + webPath + ":verify/" + strconv.Itoa(n) + ") · " + shareLink(e) + "\n\n")
 	if r, ok := rounds.Get(pad(n)).(*roundvote.Round); ok && r.Total() > 0 {
 		b.WriteString("## The hands of round " + strconv.Itoa(n) + "\n\n")
+		roads := e.Roads()
 		for _, bl := range r.Ballots(0, 50) {
 			called := ""
-			if !e.Success && bl.Choice != e.Choice && bl.Choice < len(e.Roads) && e.Roads[bl.Choice].Checked && e.Roads[bl.Choice].Success {
+			if !e.Success && bl.Choice != e.Choice && bl.Choice < len(roads) && roads[bl.Choice].Checked && roads[bl.Choice].Success {
 				called = " · 🔮 *called it*"
 			}
 			b.WriteString("- " + handLink(bl.Voter) + " → " + enc.Choices[bl.Choice].Label + called + "\n")
@@ -194,6 +239,7 @@ func renderVerify(res *mux.ResponseWriter, req *mux.Request) {
 	var b strings.Builder
 	b.WriteString("# Check round " + strconv.Itoa(n) + " yourself\n\n" + nav)
 	b.WriteString("Orgen's dice come from public inputs, so anyone can recompute them. No Gno needed.\n\n")
+	b.WriteString(ballotCheck(n, e))
 	b.WriteString("**1. The seed input**, built when the round was rolled at block " + strconv.FormatInt(e.Height, 10) + ":\n\n")
 	b.WriteString("```\n" + e.SeedInput + "\n```\n\n")
 	b.WriteString("**2. The seed** is `sha256(input)`:\n\n```\n" + e.Seed + "\n```\n\n")
@@ -209,10 +255,10 @@ func renderVerify(res *mux.ResponseWriter, req *mux.Request) {
 			"print([int.from_bytes(h.sha256(c+b':%d:0'%i).digest()[:8],'big')%" + sides + "+1 for i in range(" + strconv.Itoa(len(e.Faces)) + ")])\"\n```\n\n")
 		b.WriteString("It should print `[" + joinInts(e.Faces, ", ") + "]`. Then: dice " + signed(e.Bonus) + " (items) " + signed(e.Luck) +
 			" (omen) = **" + strconv.Itoa(e.Total) + "** against " + strconv.Itoa(e.DC) + ".\n\n")
-	} else if e.Choice >= 0 {
+	} else {
 		b.WriteString("This choice needed no roll.\n\n")
 	}
-	if len(e.Roads) > 0 {
+	if len(e.Roads()) > 1 {
 		b.WriteString("**The roads not taken** use the same `check` seed with each choice's own dice, so the same command checks them: " +
 			"a 2d6 choice gets the same two faces, a 1d6 choice gets the first.\n\n")
 	}
@@ -224,6 +270,54 @@ func renderVerify(res *mux.ResponseWriter, req *mux.Request) {
 		"so whoever votes last or triggers the roll has a small say in the result. Orgen has no money at stake, and only direct wallet calls " +
 		"count, so a script cannot roll, peek and undo. If stakes are ever added, commit-reveal comes first.\n")
 	res.Write(b.String())
+}
+
+// ballotCheck shows how the ballots part of the seed input is built, with a
+// command that rebuilds it from the round's ballots.
+func ballotCheck(n int, e *Entry) string {
+	rv, ok := rounds.Get(pad(n)).(*roundvote.Round)
+	if !ok {
+		return ""
+	}
+	const maxShown = 40
+	var b strings.Builder
+	b.WriteString("**0. The ballots.** `ballots:` is a running hash of every vote in the order it was cast: start from 32 zero bytes, " +
+		"then for each vote `digest = sha256(digest + address + \":\" + choice)`. `counts:` is the number of votes per choice.\n\n")
+	if rv.Total() > maxShown {
+		b.WriteString("This round has " + strconv.Itoa(rv.Total()) + " ballots, too many for one line; the [round page](" + webPath +
+			":round/" + strconv.Itoa(n) + ") lists them in order.\n\n")
+		return b.String()
+	}
+	var votes []string
+	for _, bl := range rv.Ballots(0, maxShown) {
+		votes = append(votes, "'"+bl.Voter.String()+":"+strconv.Itoa(bl.Choice)+"'")
+	}
+	b.WriteString("Rebuild it from this round's " + plural(rv.Total(), "ballot", "ballots") + ":\n\n")
+	b.WriteString("```sh\npython3 -c \"import hashlib as h,functools as f;print(f.reduce(lambda d,v:h.sha256(d+v.encode()).digest(),[" +
+		strings.Join(votes, ",") + "],bytes(32)).hex())\"\n```\n\n")
+	b.WriteString("It should print the `ballots:` value below.\n\n")
+	return b.String()
+}
+
+// shareLink is a link that posts a round's result, with a link back to it.
+func shareLink(e *Entry) string {
+	enc := mustEncounter(e.Encounter)
+	text := "Round " + strconv.Itoa(e.Round) + " of Orgen, " + enc.Title + ": the Lantern House chose " + enc.Choices[e.Choice].Label
+	if e.Notation != "" {
+		res := "success"
+		if !e.Success {
+			res = "failure"
+		}
+		text += " and rolled " + strconv.Itoa(e.Total) + " against " + strconv.Itoa(e.DC) + ". " + strings.ToUpper(res[:1]) + res[1:] + "."
+	} else {
+		text += "."
+	}
+	if e.Died {
+		text += " The hero fell."
+	}
+	text += " One hero, played by everyone on Gno.land."
+	link := webHost + webPath + ":round/" + strconv.Itoa(e.Round)
+	return "[Share this round](https://x.com/intent/post?text=" + url.QueryEscape(text) + "&url=" + url.QueryEscape(link) + ")"
 }
 
 // ── Chronicle ────────────────────────────────────────────────────────────
@@ -325,34 +419,44 @@ func renderEpitaph(res *mux.ResponseWriter, req *mux.Request) {
 // ── Forge ────────────────────────────────────────────────────────────────
 
 func renderForge(res *mux.ResponseWriter, req *mux.Request) {
-	now := time.Now().Unix()
 	var b strings.Builder
 	b.WriteString("# ⚒️ The Forge\n\n" + nav)
-	b.WriteString("The Lantern House builds its own dungeon. Each day every hand may forge one encounter from fixed parts. " +
-		"The next day the Lantern House votes, and the winner joins the deck with its forger's name on it. " +
-		"If it ever kills a hero, the forger is named on the tombstone.\n\n")
+	b.WriteString("The Lantern House builds its own dungeon. Every hand may forge one encounter a day from fixed parts. " +
+		"It joins the deck at once and goes to the front of the line: **the next round in its band is your encounter**, " +
+		"with your name on it. If it ever kills a hero, you are named on the tombstone.\n\n")
 
-	b.WriteString("## Today's vote\n\n")
-	if ballot != nil && ballot.Open(now) {
-		b.WriteString("Closes " + clock(ballot.Deadline()) + ". " + plural(ballot.Total(), "vote", "votes") + " so far.\n\n")
-		for _, p := range ballotProps {
-			b.WriteString("- " + proposalLine(p) + " · " + plural(p.Votes, "vote", "votes") +
-				" · [**Vote →**](" + txlink.Realm(pkgPath).Call("ForgeVote", "proposal", strconv.Itoa(p.ID)) + ")\n")
+	b.WriteString("## Waiting at the door\n\n")
+	none := true
+	for band, line := range waiting {
+		for i, p := range line {
+			none = false
+			when := "after " + plural(i, "other", "others")
+			if i == 0 {
+				when = "next"
+			}
+			b.WriteString("- " + proposalLine(p) + " · " + when + " in the " + bandNames[band] + "\n")
 		}
-		b.WriteString("\n")
-	} else {
-		b.WriteString("*No vote today. Yesterday nobody forged anything.*\n\n")
 	}
+	if none {
+		b.WriteString("*Nobody is waiting. Forge one below and the hero meets it next.*\n")
+	}
+	b.WriteString("\n")
 
-	b.WriteString("## Forged today (voted on tomorrow)\n\n")
-	if len(pool) == 0 || poolDay != curDay {
-		b.WriteString("*Nothing yet. Be the first.*\n\n")
-	} else {
-		for _, p := range pool {
-			b.WriteString("- " + proposalLine(p) + "\n")
+	b.WriteString("## Already met\n\n")
+	shown := 0
+	forgeLog.ReverseIterate("", "", func(_ string, v any) bool {
+		p := v.(*Proposal)
+		if p.Met == 0 {
+			return false
 		}
-		b.WriteString("\n")
+		b.WriteString("- " + proposalLine(p) + " · met in [round " + strconv.Itoa(p.Met) + "](" + webPath + ":round/" + strconv.Itoa(p.Met) + ")\n")
+		shown++
+		return shown >= 10
+	})
+	if shown == 0 {
+		b.WriteString("*No hero has met a forged encounter yet.*\n")
 	}
+	b.WriteString("\n")
 
 	b.WriteString("## Forge an encounter\n\n")
 	b.WriteString("<gno-form exec=\"Forge\">\n")
@@ -442,8 +546,7 @@ func renderHand(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("| Heroes played | " + strconv.Itoa(h.Runs) + " |\n")
 	b.WriteString("| Deepest depth voted at | " + strconv.Itoa(h.Deepest) + " |\n")
 	b.WriteString("| Day streak | " + strconv.Itoa(liveStreak(h)) + " (best " + strconv.Itoa(h.BestStreak) + ") |\n")
-	b.WriteString("| Encounters forged | " + strconv.Itoa(h.Forged) + " (" + strconv.Itoa(h.ForgeWins) + " in the deck) |\n")
-	b.WriteString("| Forge votes | " + strconv.Itoa(h.ForgeVotes) + " |\n")
+	b.WriteString("| Encounters forged | " + strconv.Itoa(h.Forged) + " (" + strconv.Itoa(h.ForgeMet) + " met by a hero) |\n")
 	b.WriteString("| 🔮 Called it | " + strconv.Itoa(h.CalledIt) + " (the House's move failed; this hand's would have worked) |\n\n")
 	b.WriteString("Titles: **Regular** (3-day streak), **Seer** (called it 3 times), **Veteran** (3 heroes), **Smith** (a forged card in the deck), " +
 		"**Abyss-walker** (voted at depth 8), **Lantern-bearer** (7-day streak), **Master Smith** (3 cards in the deck).\n")
@@ -465,8 +568,7 @@ func renderStats(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString(" (" + deepestHero + ")")
 	}
 	b.WriteString(" |\n")
-	b.WriteString("| Encounters in the deck | " + strconv.Itoa(encounters.Size()) + " (" + strconv.Itoa(forgedInDeck) + " forged by players) |\n")
-	b.WriteString("| Forge proposals | " + strconv.Itoa(forgeProposals) + " |\n")
+	b.WriteString("| Encounters in the deck | " + strconv.Itoa(encounters.Size()) + " (" + strconv.Itoa(forgeProposals) + " forged by players, " + strconv.Itoa(forgedMet) + " met so far) |\n")
 	b.WriteString("| Hands today | " + strconv.Itoa(dayHands) + " (" + strconv.Itoa(dayReturning) + " back from yesterday) |\n")
 	b.WriteString("| Round length | " + duration(roundLength) + " |\n\n")
 	b.WriteString("## Omens, last 7 days\n\n")
@@ -493,6 +595,9 @@ func renderHow(res *mux.ResponseWriter, req *mux.Request) {
 		"Every address gets one vote per round. A round's clock starts at its first vote. When its time is up, the next action " +
 		"(anyone pressing *Roll the dice*, or a late vote, which is not counted) takes the most-voted move, rolls its check and applies the result. " +
 		"Ties are broken by a die.\n\n")
+	b.WriteString("**Instant roll.** A round doesn't always wait for its clock. Once every hand that voted last round has voted again, " +
+		"the vote that completes the set rolls the dice in the same transaction. Playing alone, every vote rolls at once. " +
+		"After a round of more than " + strconv.Itoa(QuorumCap) + " hands, rounds wait for the clock.\n\n")
 	b.WriteString("**The roads not taken.** The same throw is applied to every move, not only the one the House picked, " +
 		"so each round shows what the other roads would have brought. When the House's move fails and yours would have worked, " +
 		"you get a point of 🔮 foresight. Three make you a **Seer**.\n\n")
@@ -502,7 +607,8 @@ func renderHow(res *mux.ResponseWriter, req *mux.Request) {
 		"and a new hero is born at the Lantern House door.\n\n")
 	b.WriteString("**The Omen.** If at least half of yesterday's hands come back today, tomorrow is lucky (+1). " +
 		"If fewer than a fifth do, tomorrow is cursed (−1). Omens start once " + strconv.Itoa(OmenMinHands) + " hands play in a day.\n\n")
-	b.WriteString("**The Forge.** Players propose new encounters from fixed parts; the Lantern House votes the next day; the winner joins the deck.\n\n")
+	b.WriteString("**The Forge.** Any hand can forge one encounter a day from fixed parts. It joins the deck at once, and the next round in its band " +
+		"is that encounter, with the forger's name on it. One formula sets every number, so no forged card can break the game.\n\n")
 	b.WriteString("## What is fair\n\n")
 	b.WriteString("- One vote per address per round. Only direct wallet calls count: no scripts, no contracts.\n")
 	b.WriteString("- Every roll can be [checked by hand](" + webPath + ":verify/" + strconv.Itoa(maxInt(roundID-1, 1)) + ").\n")
@@ -522,13 +628,14 @@ func renderAgent(res *mux.ResponseWriter, req *mux.Request) {
 
 // roadsText tells what the other choices would have done with the same throw.
 func roadsText(e *Entry) string {
-	if e.Choice < 0 || len(e.Roads) < 2 {
+	roads := e.Roads()
+	if len(roads) < 2 {
 		return ""
 	}
 	enc := mustEncounter(e.Encounter)
 	var b strings.Builder
 	b.WriteString("**The roads not taken**, with the same dice:\n\n")
-	for i, r := range e.Roads {
+	for i, r := range roads {
 		if i == e.Choice {
 			continue
 		}
@@ -556,7 +663,7 @@ func roadsText(e *Entry) string {
 func warnedText(r *runState) string {
 	e := getEntry(r.DiedRound)
 	rv, ok := rounds.Get(pad(r.DiedRound)).(*roundvote.Round)
-	if e == nil || !ok || e.Choice < 0 {
+	if e == nil || !ok {
 		return ""
 	}
 	enc := mustEncounter(e.Encounter)
@@ -575,21 +682,17 @@ func warnedText(r *runState) string {
 func entryStory(e *Entry) string {
 	enc := mustEncounter(e.Encounter)
 	var b strings.Builder
-	if e.Choice < 0 {
-		b.WriteString(e.Outcome)
-	} else {
-		c := enc.Choices[e.Choice]
-		b.WriteString("The Lantern House chose **" + c.Label + "** (" + strconv.Itoa(e.Counts[e.Choice]) + " of " + plural(e.Hands, "hand", "hands") + "). ")
-		if e.Notation != "" {
-			res := "Success"
-			if !e.Success {
-				res = "Failure"
-			}
-			b.WriteString("🎲 " + e.Notation + " [" + joinInts(e.Faces, " ") + "] " + signed(e.Bonus) + " items " + signed(e.Luck) +
-				" omen = **" + strconv.Itoa(e.Total) + "** vs " + strconv.Itoa(e.DC) + ": **" + res + ".** ")
+	c := enc.Choices[e.Choice]
+	b.WriteString("The Lantern House chose **" + c.Label + "** (" + strconv.Itoa(e.Counts[e.Choice]) + " of " + plural(e.Hands, "hand", "hands") + "). ")
+	if e.Notation != "" {
+		res := "Success"
+		if !e.Success {
+			res = "Failure"
 		}
-		b.WriteString("*" + e.Outcome + "*")
+		b.WriteString("🎲 " + e.Notation + " [" + joinInts(e.Faces, " ") + "] " + signed(e.Bonus) + " items " + signed(e.Luck) +
+			" omen = **" + strconv.Itoa(e.Total) + "** vs " + strconv.Itoa(e.DC) + ": **" + res + ".** ")
 	}
+	b.WriteString("*" + e.Outcome + "*")
 	if e.Gained > 0 {
 		b.WriteString(" Gained the " + items[e.Gained-1].Name + ".")
 	}

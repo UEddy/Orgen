@@ -51,9 +51,8 @@ type handState struct {
 	LastDay    int64
 	FirstDay   int64
 	Forged     int
-	ForgeWins  int
+	ForgeMet   int // forged encounters of this hand that the hero has met
 	LastForge  int64 // day of last forge, +1 so zero means never
-	ForgeVotes int
 	CalledIt   int // rounds where this hand's road would have worked and the House's failed
 }
 
@@ -63,7 +62,7 @@ type Entry struct {
 	Round     int
 	Run       int
 	Encounter int
-	Choice    int // -1: nobody voted, the hero rested
+	Choice    int // the House's choice, 0-based
 	Counts    []int
 	Hands     int
 	SeedInput string
@@ -87,13 +86,15 @@ type Entry struct {
 	Time      int64
 	Height    int64
 	NextHero  string // set when a new hero was born this round
-	Roads     []Road // every choice under the same throw, the road taken included
+	Bonuses   int    // item bonus per kind when rolled: fight + 4×sneak + 16×wits
 	CalledIt  int    // hands whose road would have worked when the House's failed
+	Early     bool   // rolled before the clock ran out, because the quorum voted
 }
 
 // Road is what one choice would have done with this round's dice. Every
 // choice is checked against the same throw, so the roads not taken are as
-// verifiable as the one taken.
+// verifiable as the one taken. Roads are not stored: Entry.Roads rebuilds
+// them from the seed, which keeps each round's storage small.
 type Road struct {
 	Checked bool // false: the choice needs no roll and always works
 	Faces   []int
@@ -150,45 +151,43 @@ func resolve(now int64) {
 		Height:    height,
 	}
 
+	// A round only closes after its first vote has started its clock, so
+	// there is always at least one leader.
 	leaders := round.Leaders()
-	if len(leaders) == 0 {
-		mustClose(now, 0)
-		hero.HP = clamp(hero.HP+1, 0, MaxHP)
-		e.Success = true
-		e.Outcome = "The Lantern House was quiet. " + hero.Name + " rested by the fire."
-	} else {
-		pick := 0
-		if len(leaders) > 1 {
-			e.TieSides = len(leaders)
-			e.TieFace = dice.Die(dice.Sub(seed, "tie"), 0, len(leaders))
-			pick = e.TieFace - 1
-		}
-		mustClose(now, pick)
-		roundsWithVotes++
-		e.Choice = round.Winner()
-		ch := enc.Choices[e.Choice]
-		e.Roads = roadsFor(enc, dice.Sub(seed, "check"))
-		road := e.Roads[e.Choice]
-		e.Success = road.Success
-		if road.Checked {
-			res, _ := dice.Roll(dice.Sub(seed, "check"), ch.Dice)
-			e.Notation = res.Spec.String()
-			e.Faces = road.Faces
-			e.Bonus = itemBonus(ch.Kind)
-			e.Luck = omen
-			e.Total = road.Total
-			e.DC = ch.DC
-			if !e.Success {
-				e.CalledIt = creditCallers(e.Choice, e.Roads)
-			}
-		}
-		eff, text := ch.Win, ch.WinText
-		if !e.Success {
-			eff, text = ch.Lose, ch.LoseText
-		}
-		e.Gained, e.Lost = applyEffect(eff)
-		e.Outcome = text
+	e.Early = now < round.Deadline()
+	pick := 0
+	if len(leaders) > 1 {
+		e.TieSides = len(leaders)
+		e.TieFace = dice.Die(dice.Sub(seed, "tie"), 0, len(leaders))
+		pick = e.TieFace - 1
 	}
+	mustClose(now, pick)
+	roundsWithVotes++
+	e.Choice = round.Winner()
+	ch := enc.Choices[e.Choice]
+	e.Bonuses = packBonuses()
+	e.Luck = omen
+	roads := roadsFor(enc, dice.Sub(seed, "check"), e.Bonuses, e.Luck)
+	road := roads[e.Choice]
+	e.Success = road.Success
+	if road.Checked {
+		res, _ := dice.Roll(dice.Sub(seed, "check"), ch.Dice)
+		e.Notation = res.Spec.String()
+		e.Faces = road.Faces
+		e.Bonus = itemBonus(ch.Kind)
+		e.Total = road.Total
+		e.DC = ch.DC
+		if !e.Success {
+			e.CalledIt = creditCallers(e.Choice, roads)
+		}
+	}
+	eff, text := ch.Win, ch.WinText
+	if !e.Success {
+		eff, text = ch.Lose, ch.LoseText
+	}
+	e.Gained, e.Lost = applyEffect(eff)
+	e.Outcome = text
+	rememberVoters()
 
 	hero.Rounds++
 	r := currentRun()
@@ -235,10 +234,9 @@ func resolve(now int64) {
 	openRound(now, seed)
 }
 
-// roadsFor checks every choice of enc against the same throw. It runs
-// before the outcome is applied, so item bonuses are the ones the hero
-// carried into the round.
-func roadsFor(enc *Encounter, check []byte) []Road {
+// roadsFor checks every choice of enc against the same throw, with the
+// item bonuses (packed as in Entry.Bonuses) and the omen of the moment.
+func roadsFor(enc *Encounter, check []byte, bonuses, luck int) []Road {
 	roads := make([]Road, len(enc.Choices))
 	for i, c := range enc.Choices {
 		if c.Dice == "" {
@@ -249,10 +247,32 @@ func roadsFor(enc *Encounter, check []byte) []Road {
 		if err != nil {
 			panic("orgen: bad dice in encounter " + strconv.Itoa(enc.ID))
 		}
-		total := res.Total + itemBonus(c.Kind) + omen
+		total := res.Total + unpackBonus(bonuses, c.Kind) + luck
 		roads[i] = Road{Checked: true, Faces: res.Faces, Total: total, DC: c.DC, Success: total >= c.DC}
 	}
 	return roads
+}
+
+// Roads rebuilds what every choice would have done in this round.
+func (e *Entry) Roads() []Road {
+	return roadsFor(mustEncounter(e.Encounter), dice.Sub(dice.Seed(e.SeedInput), "check"), e.Bonuses, e.Luck)
+}
+
+// packBonuses stores the hero's item bonus for each kind in one int.
+func packBonuses() int {
+	return itemBonus(KindFight) + 4*itemBonus(KindSneak) + 16*itemBonus(KindWits)
+}
+
+func unpackBonus(packed int, k Kind) int {
+	switch k {
+	case KindFight:
+		return packed % 4
+	case KindSneak:
+		return packed / 4 % 4
+	case KindWits:
+		return packed / 16 % 4
+	}
+	return 0
 }
 
 // creditCallers gives a point of foresight to every hand that voted for a
@@ -273,9 +293,42 @@ func creditCallers(taken int, roads []Road) int {
 	return n
 }
 
+// mustClose closes the current round. A round that ends early, because
+// its quorum voted, is closed at its own deadline: roundvote only compares
+// numbers, and the deadline is the earliest time it accepts.
 func mustClose(now int64, pick int) {
-	if err := round.Close(now, pick); err != nil {
+	at := now
+	if at < round.Deadline() {
+		at = round.Deadline()
+	}
+	if err := round.Close(at, pick); err != nil {
 		panic("orgen: " + err.Error())
+	}
+}
+
+// quorumMet reports whether the current round can roll before its clock
+// runs out: every hand that voted in the last round has voted in this one.
+// The very first round rolls at its first vote. After a round bigger than
+// QuorumCap, rounds wait for their clock.
+func quorumMet() bool {
+	if quorumOff || round.Total() == 0 {
+		return false
+	}
+	return quorumIn >= lastVoters.Size()
+}
+
+// rememberVoters makes the current round's voters the next round's quorum.
+// It reads at most QuorumCap+1 ballots, so its gas is bounded.
+func rememberVoters() {
+	lastVoters = avl.NewTree()
+	quorumIn = 0
+	bs := round.Ballots(0, QuorumCap+1)
+	quorumOff = len(bs) > QuorumCap
+	if quorumOff {
+		return
+	}
+	for _, b := range bs {
+		lastVoters.Set(b.Voter.String(), true)
 	}
 }
 
@@ -308,15 +361,20 @@ func birth(seed []byte, bornRound int) {
 // openRound draws the next encounter for the hero's depth and opens voting.
 func openRound(now int64, seed []byte) {
 	roundID++
-	deck := bandDeck[bandOf(hero.Depth)]
-	if len(deck) == 0 {
-		deck = bandDeck[BandShallow]
+	if id, ok := nextForged(bandOf(hero.Depth)); ok {
+		// A player forged this one: it goes first.
+		roundEnc = id
+	} else {
+		deck := bandDeck[bandOf(hero.Depth)]
+		if len(deck) == 0 {
+			deck = bandDeck[BandShallow]
+		}
+		i := dice.Die(dice.Sub(seed, "draw"), 0, len(deck)) - 1
+		if deck[i] == roundEnc && len(deck) > 1 {
+			i = (i + 1) % len(deck) // never the same encounter twice in a row
+		}
+		roundEnc = deck[i]
 	}
-	i := dice.Die(dice.Sub(seed, "draw"), 0, len(deck)) - 1
-	if deck[i] == roundEnc && len(deck) > 1 {
-		i = (i + 1) % len(deck) // never the same encounter twice in a row
-	}
-	roundEnc = deck[i]
 	enc := mustEncounter(roundEnc)
 	// The clock starts at the first vote (see startClock), so an empty round
 	// waits for players instead of expiring unseen.
@@ -426,7 +484,7 @@ func omenFor(returning, prevHands int) int {
 	}
 }
 
-// rollDay moves the omen and the forge to a new day if one has started.
+// rollDay moves the omen to a new day if one has started.
 func rollDay(now int64) {
 	today := now / secondsPerDay
 	if today <= curDay {
@@ -452,7 +510,6 @@ func rollDay(now int64) {
 	dayHands = 0
 	dayReturning = 0
 	chain.Emit("OmenSet", "day", strconv.FormatInt(today, 10), "luck", strconv.Itoa(omen))
-	rollForge(now, today)
 }
 
 // touch records that addr acted today and returns its hand.

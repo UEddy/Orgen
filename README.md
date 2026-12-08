@@ -9,6 +9,11 @@ you can recompute yourself, and the hero takes the result. When the hero dies,
 the run goes into the Hall of the Fallen with the address of every player who
 voted in it.
 
+A round doesn't have to wait for its clock. Once everyone who voted in the
+last round has voted again, the vote that completes the set rolls the dice
+in the same transaction. A small group can play round after round without
+waiting.
+
 Every round also rolls the moves the House didn't pick, with the same dice,
 so you can see whether the minority was right. Players who called it earn
 foresight, and the tombstone names everyone who warned against the move
@@ -26,16 +31,22 @@ Live on the Onyx testnet:
 1. Open the realm page. It shows the hero, today's omen, the current
    encounter and the votes so far.
 2. Click **Vote →** next to a choice. Adena opens with the transaction filled
-   in. If you're the round's first voter, your vote starts its 5-minute clock.
-3. When the time is up, click **Roll the dice**. The page shows the outcome
-   and what the other moves would have done with the same throw.
+   in. If you're alone, or everyone from the last round has now voted, your
+   vote rolls the dice at once. Otherwise it starts the round's clock, and
+   the page shows who it is waiting for.
+3. Reload the page. It shows the outcome and what the other moves would have
+   done with the same throw. If the clock ran out first, click
+   **Roll the dice**.
 4. Open **Chronicle**, pick a round, then **Check this roll yourself**. The
    page gives a one-line Python command that reproduces the dice.
 5. Open **Hall of the Fallen** to read the tombstones.
+6. Open **The Forge** and build an encounter. It joins the dungeon at once
+   and is the next card the hero meets at that depth.
 
-A vote costs about 0.2 test GNOT in fees plus a storage deposit of up to
-1 test GNOT, most of it on your first vote. The
-[faucet](https://faucet.gno.land) gives test GNOT for free.
+A vote costs about 0.2 test GNOT in fees plus a storage deposit: about
+0.2 GNOT for a plain vote, 0.8 GNOT for a player's first vote and up to
+1.7 GNOT for the vote that rolls the dice. The [faucet](https://faucet.gno.land)
+gives 100 test GNOT for free.
 
 ## The Omen
 
@@ -47,9 +58,11 @@ before.
 ## The Forge
 
 Players add to the dungeon. Once a day, each address can forge one encounter
-from fixed parts: a foe, a depth, a reward and a risk level. The next day
-everyone votes on the day's proposals, and the winner goes into the deck with
-the forger's address on it. If that encounter later kills a hero, the
+from fixed parts: a foe, a depth, a reward and a risk level. The card goes
+into the deck at once with the forger's address on it, and it waits in line
+at its depth. The next time the hero opens a round at that depth, it meets
+the oldest card in the line. The Forge page shows the line, so you can see
+when your card will come up. If that encounter later kills a hero, the
 tombstone names the forger too.
 
 ## The roads not taken
@@ -69,12 +82,13 @@ round under "They warned against it".
 
 | Piece | What it does |
 |---|---|
-| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 5-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
+| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 2-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
+| Instant roll | A round rolls as soon as every address from the last round has voted. The very first round rolls on its first vote. After a round with more than 50 voters, rounds go back to the clock, so the check never grows with the crowd. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
-| Resolution | Nothing runs on a timer. The first call after the deadline resolves the round: **Roll the dice**, or a late vote. A late vote isn't counted, but the roll it triggered stands. One call resolves at most one round, so gas stays flat after a long idle period. |
+| Resolution | Nothing runs on a timer. A round resolves on the vote that completes it, or on the first call after the deadline: **Roll the dice**, or a late vote. A late vote isn't counted, but the roll it triggered stands. One call resolves at most one round, so gas stays flat after a long idle period. |
 | Death | At 0 HP the run is archived with its depth, rounds, cause, forger and players, and a new hero is born. |
 | Omen | Per-day counters of unique players and of returning players. Constant cost per action. |
-| Forge | 12 foes, 3 depth bands, a gold or item reward, 3 risk levels. One formula sets difficulty, damage and reward, so a forged card can't break the game. |
+| Forge | 12 foes, 3 depth bands, a gold or item reward, 3 risk levels. One formula sets difficulty, damage and reward, so a forged card can't break the game. Forged cards wait in a line per depth band and are met in order. |
 
 ## Pages
 
@@ -83,11 +97,11 @@ The realm renders every page itself in gnoweb.
 | Path | Shows |
 |---|---|
 | `orgen` | The Lantern House: hero, omen, round, votes, last outcome |
-| `orgen:round/N` | One round: tally, roll, outcome, the roads not taken, and who voted and who called it |
-| `orgen:verify/N` | The seed input, the seed, and a Python command that recomputes the dice |
+| `orgen:round/N` | One round: tally, roll, outcome, the roads not taken, who voted and who called it, and a link to share it |
+| `orgen:verify/N` | The ballots, the seed input, the seed, and Python commands that rebuild the ballot digest and the dice |
 | `orgen:chronicle` | Every round so far |
 | `orgen:fallen`, `orgen:fallen/N` | The Hall of the Fallen, and one tombstone per hero with the players who warned against the fatal move |
-| `orgen:forge` | Today's forge vote, today's proposals and the forge form |
+| `orgen:forge` | The forge form, the cards waiting at each depth and the cards already met |
 | `orgen:hand/<addr>` | One player's record and title |
 | `orgen:stats` | On-chain counters and omen history |
 | `orgen:how` | Rules and fairness |
@@ -99,7 +113,12 @@ The realm renders every page itself in gnoweb.
   contract can't cast extra votes or roll, look at the result and revert.
 - Every roll comes from public inputs:
   `sha256("orgen|run|round|counts|ballot digest|height")`, then one `sha256`
-  per die. You can check it with Python alone.
+  per die. The ballot digest chains every ballot in order. You can check both
+  with Python alone.
+- The vote that completes a round can't be tried and taken back by a
+  contract. A player could still simulate their vote off-chain before sending
+  it. The most they can do is pick among the round's 2 or 3 choices, which
+  is a choice they already had.
 - The keeper can change the round length, pause the game and add official
   encounters. The keeper can't vote twice, change votes or rolls, or edit the
   chronicle.
@@ -147,37 +166,47 @@ An agent plays the same way a person does. It reads the brief with gnomcp
 `Vote(roundNumber, choice)` from its own testnet address. It gets one vote,
 like everyone else.
 
-`scripts/agent.py` is a small example agent with no LLM. It reads the brief,
-works out each choice's chance of success from the dice, difficulty, item
-bonus and omen, and votes for the best one. When the hero is at 6 HP or less,
-it takes a choice with no roll. If the round is waiting for its dice, it calls
+`scripts/agent.py` is a small example agent. The brief lists what each
+choice wins and loses (`win=gold+3,depth+1 lose=hp-3`). The agent works out
+each choice's chance of success from the dice, difficulty, item bonus and
+omen, weighs the win against the loss, and votes for the best expected value.
+Losing HP counts double when the hero is low, and a choice that could kill
+the hero scores very low. If the round is waiting for its dice, it calls
 `Advance` first.
+
+With `--llm` it asks Claude for the pick instead, through the `anthropic`
+Python package and `ANTHROPIC_API_KEY`. Claude gets the brief and the agent's
+own numbers and returns a choice and a reason. If the call fails or Claude
+declines, the agent falls back to its own pick.
 
 ```sh
 scripts/agent.py --dry-run                 # show the odds and the pick
 AGENT_KEY=my-agent-key scripts/agent.py    # and vote
+AGENT_KEY=my-agent-key scripts/agent.py --llm
 ```
 
 ```
-Round 1:
-  0 Pay 3 gold: no roll
-  1 Fight the court: 2d6 vs 8, bonus +0, omen +0: 42%
-  2 Out-talk him: 2d6 vs 9, bonus +0, omen +0: 28%
-Pick: 1 Fight the court (best chance of success)
-  Vote[1, 1]: OK
+Round 3:
+  0 Pay 3 gold: no roll; win gold-3,depth+1; value +1.5
+  1 Fight the court: 2d6 vs 8, bonus +0, omen +0: 42%; win gold+3,depth+1, lose hp-3; value +0.1
+  2 Out-talk him: 2d6 vs 9, bonus +0, omen +0: 28%; win depth+1,item:Old_Map, lose hp-1,gold-1; value +0.9
+Pick: 0 Pay 3 gold (best expected value (+1.5), no roll needed, hero at 15 HP)
 ```
 
-That run voted in round 1 of the live game from the agent's own address,
+An earlier version of the agent voted in round 1 of the live game from its
+own address,
 [g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
 
-## Gas and fees (measured on Onyx)
+## Gas and fees (measured on a local node with the same code)
 
 | Action | Gas used | Storage deposit |
 |---|---|---|
-| `Vote` | 13M–16M | 0.2–1 GNOT (a player's first vote stores the most) |
-| `Advance` (rolls the dice) | ~18M | ~1 GNOT |
-| Keeper setting | ~11M | almost none |
-| Deploy the realm | ~143M | ~31 GNOT |
+| `Vote` | 16M–18M | ~0.2 GNOT, ~0.8 GNOT on a player's first vote |
+| `Vote` that rolls the dice | 23M–27M | 1.4–1.7 GNOT |
+| `Advance` (rolls the dice) | ~24M | ~0.9 GNOT |
+| `Forge` | ~16M | ~1.2 GNOT |
+| Keeper setting | ~8M | almost none |
+| Deploy the realm (on Onyx, earlier version) | ~143M | ~31 GNOT |
 
 A gas fee of 0.2 GNOT (`-gas-fee 200000ugnot`) was enough for every game call;
 0.05 GNOT was refused.
@@ -201,8 +230,10 @@ social card.
 ## Demo video
 
 The demo video is built in code with Remotion. Its source is in
-[`video/`](video/README.md), and every scene uses real material from the live
-game.
+[`video/`](video/README.md). The voting and rolling scenes are screen
+recordings of the live game in Adena. The tombstone, omen and forge scenes
+show the realm's own pages with example data, and the video labels them as
+examples.
 
 ## Run it locally
 

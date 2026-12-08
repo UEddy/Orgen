@@ -70,7 +70,7 @@ type HandView struct {
 	Streak     int
 	BestStreak int
 	Forged     int
-	ForgeWins  int
+	ForgeMet   int
 	CalledIt   int
 	Title      string
 }
@@ -125,7 +125,7 @@ func GetHand(addr address) (HandView, bool) {
 	}
 	return HandView{
 		Addr: h.Addr, Votes: h.Votes, Runs: h.Runs, Deepest: h.Deepest, Streak: liveStreak(h),
-		BestStreak: h.BestStreak, Forged: h.Forged, ForgeWins: h.ForgeWins, CalledIt: h.CalledIt, Title: title(h),
+		BestStreak: h.BestStreak, Forged: h.Forged, ForgeMet: h.ForgeMet, CalledIt: h.CalledIt, Title: title(h),
 	}, true
 }
 
@@ -150,6 +150,7 @@ func AgentBrief() string {
 		" gold=" + strconv.Itoa(hv.Gold) + " depth=" + strconv.Itoa(hv.Depth) + " band=" + hv.Band +
 		" items=" + strings.Join(hv.Items, ",") + "\n")
 	b.WriteString("encounter=\"" + rv.Encounter + "\": " + rv.Text + "\n")
+	enc := mustEncounter(roundEnc)
 	for _, c := range rv.Choices {
 		b.WriteString("choice " + strconv.Itoa(c.Index) + ": \"" + c.Label + "\" kind=" + c.Kind)
 		if c.Dice == "" {
@@ -157,10 +158,39 @@ func AgentBrief() string {
 		} else {
 			b.WriteString(" check=" + c.Dice + " dc=" + strconv.Itoa(c.DC) + " bonus=" + signed(c.Bonus))
 		}
+		full := enc.Choices[c.Index]
+		b.WriteString(" win=" + effectCode(full.Win))
+		if c.Dice != "" {
+			b.WriteString(" lose=" + effectCode(full.Lose))
+		}
 		b.WriteString(" votes=" + strconv.Itoa(c.Votes) + "\n")
 	}
 	b.WriteString("vote: Vote(roundNumber=" + strconv.Itoa(rv.Number) + ", choice=N) on " + pkgPath + "\n")
 	return b.String()
+}
+
+// effectCode writes an effect compactly for agents, e.g. "hp-3,gold+2,depth+1".
+func effectCode(e Effect) string {
+	var parts []string
+	if e.HP != 0 {
+		parts = append(parts, "hp"+signed(e.HP))
+	}
+	if e.Gold != 0 {
+		parts = append(parts, "gold"+signed(e.Gold))
+	}
+	if e.Depth != 0 {
+		parts = append(parts, "depth"+signed(e.Depth))
+	}
+	if e.Item > 0 {
+		parts = append(parts, "item:"+strings.ReplaceAll(items[e.Item-1].Name, " ", "_"))
+	}
+	if e.LoseItem {
+		parts = append(parts, "lose_item")
+	}
+	if len(parts) == 0 {
+		return "nothing"
+	}
+	return strings.Join(parts, ",")
 }
 
 // liveStreak is the streak as of today: it lapses if the hand missed a day.
@@ -174,7 +204,7 @@ func liveStreak(h *handState) int {
 // title names a hand by what it has done.
 func title(h *handState) string {
 	switch {
-	case h.ForgeWins >= 3:
+	case h.ForgeMet >= 3:
 		return "Master Smith"
 	case h.BestStreak >= 7:
 		return "Lantern-bearer"
@@ -182,7 +212,7 @@ func title(h *handState) string {
 		return "Abyss-walker"
 	case h.CalledIt >= 3:
 		return "Seer"
-	case h.ForgeWins >= 1:
+	case h.ForgeMet >= 1:
 		return "Smith"
 	case h.Runs >= 3:
 		return "Veteran"

@@ -9,7 +9,7 @@ Each item below says how Orgen meets it and where to look. The tests in
 |---|---|---|---|
 | 1 | Authenticated mutators take `cur realm` and call `cur.IsCurrent()` | Every state-changing function goes through `guardPlayer` or `guardOwner`, and both check `cur.IsCurrent()` first. Identity always comes from `cur.Previous().Address()`, never from an argument. | [`orgen.gno` guardPlayer / guardOwner](gno/r/orgen/orgen.gno) |
 | 2 | No `chain/runtime/unsafe` alongside `cur realm` | Not imported anywhere. CI fails if it ever appears. | [`ci.yml`](.github/workflows/ci.yml) |
-| 3 | `IsUserCall()`, not `IsUser()`, where it matters | `Vote`, `Advance`, `Forge` and `ForgeVote` require `cur.Previous().IsUserCall()`. Orgen moves no money, so the risk here is dice grinding: a contract or a `maketx run` script could resolve a round, read the result and panic to undo it until the dice suit it. Only direct wallet calls can play, so that loop is closed. | `guardPlayer`; test `TestContractsAndScriptsCannotPlay` |
+| 3 | `IsUserCall()`, not `IsUser()`, where it matters | `Vote`, `Advance` and `Forge` require `cur.Previous().IsUserCall()`. Orgen moves no money, so the risk here is dice grinding: a contract or a `maketx run` script could resolve a round, read the result and panic to undo it until the dice suit it. Only direct wallet calls can play, so that loop is closed. | `guardPlayer`; test `TestContractsAndScriptsCannotPlay` |
 | 4 | No exported function returns a pointer to internal mutable state | Every getter (`CurrentHero`, `CurrentRound`, `GetRun`, `GetHand`, `AgentBrief`) returns a value copy with freshly built slices. | [`views.gno`](gno/r/orgen/views.gno); test `TestGettersReturnCopies` |
 | 5 | No exported function returns a `/p/` pointer with mutation methods | The realm never returns `*roundvote.Round` or `*avl.Tree`. They stay in unexported package variables. | [`orgen.gno`](gno/r/orgen/orgen.gno) |
 | 6 | No exported `/p/` struct field is a pointer to a mutable type | `roundvote.Round` keeps all fields unexported. `dice` types hold only values. | [`roundvote.gno`](gno/p/roundvote/roundvote.gno), [`dice.gno`](gno/p/dice/dice.gno) |
@@ -37,21 +37,33 @@ The keeper is the deploying address, held in `p/nt/ownable`.
 - Closing a round is O(choices) plus, only when the House's move failed, a
   read of at most 200 ballots to credit the players who called it
   (`maxCallers`). Test: `TestCallersWhoseRoadWouldHaveWorkedGetForesight`.
-- `catchUp` resolves at most one round and one forge day per call, however
+- The instant roll checks one counter against the size of last round's
+  voter set. That set is copied from at most 51 ballots (`QuorumCap` + 1).
+  After a round with more than 50 voters the set is dropped and rounds go
+  back to the clock. Tests: `TestQuorumRollsTheRoundEarly`,
+  `TestBigRoundsFallBackToTheClock`.
+- `catchUp` resolves at most one round per call, however
   long the game sat idle. An empty round's clock doesn't start until its
   first vote, so idle days never pile up rounds. Tests: `TestCatchUpIsBounded`,
   `TestEmptyRoundWaitsForTheFirstVote`.
 - A vote that arrives after the deadline rolls the round and returns without
   panicking, so the roll it triggered stands and can't be undone by a revert.
   The late vote isn't counted. Test: `TestLateVoteRollsTheDiceAndTheRollStands`.
-- The forge accepts at most 20 proposals a day and one per address.
+- The forge accepts at most 20 encounters a day and one per address. Drawing
+  the next forged card pops the front of one band's line.
+- A round stores its seed input and three packed item bonuses, not the
+  results of the roads not taken. Those are rebuilt from the seed when a
+  page is rendered.
 - Every list page is paginated.
 
 ## Randomness, honestly
 
 Gno has no hidden on-chain randomness. Orgen's seed is
 `sha256("orgen|run|round|counts|ballot digest|height")`, so the last voter or
-whoever triggers the roll has a small influence. Orgen accepts this because
+whoever triggers the roll has a small influence. With the instant roll, the
+player whose vote completes a round can simulate it off-chain first and see
+how each of their 2 or 3 votes would land. That is a choice among moves they
+could already make, not a free reroll. Orgen accepts this because
 nothing of value is at stake, and only direct wallet calls can play, so
 nobody can roll, peek and undo. Every roll is published and can be
 recomputed in one line of Python on the realm's `:verify/N` page. If stakes

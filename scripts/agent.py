@@ -2,16 +2,21 @@
 """A small Orgen agent: one address, one vote, like any other player.
 
 It reads AgentBrief(), works out each choice's chance of success from the
-dice, the difficulty, the item bonus and the omen, and votes for the best
-one. When the hero is badly hurt it prefers choices with no roll. If the
-round is waiting for its dice, it calls Advance first.
+dice, the difficulty, the item bonus and the omen, and weighs it against
+what the choice wins or loses (HP, gold, depth, items). It votes for the
+choice with the best expected value; a choice that could kill the hero
+scores very low. If the round is waiting for its dice, it calls Advance
+first.
 
-This is a plain rule-based agent. An LLM agent can play the same way through
-gnomcp: read AgentBrief() with gno_eval, decide, then call Vote.
+With --llm it asks Claude instead, through the Anthropic Python SDK
+(pip install anthropic). Claude sees the brief and the odds and answers
+with a choice and a one-sentence reason. If that call fails for any reason,
+the agent falls back to its own pick.
 
 Usage:
-  AGENT_KEY=my-agent-key scripts/agent.py            # decide and vote
-  AGENT_KEY=my-agent-key scripts/agent.py --dry-run  # decide only
+  AGENT_KEY=my-agent-key scripts/agent.py                  # decide and vote
+  AGENT_KEY=my-agent-key scripts/agent.py --dry-run        # decide only
+  AGENT_KEY=my-agent-key scripts/agent.py --llm            # let Claude decide
 
 Environment:
   AGENT_KEY      gnokey key name to vote from (required unless --dry-run)
@@ -21,8 +26,11 @@ Environment:
   GAS_FEE        default 200000ugnot
   GNOKEY_HOME    gnokey home directory (optional)
   PASSWORD_FILE  file holding the key's password (optional; otherwise gnokey asks)
+  ORGEN_MODEL    Claude model for --llm (default claude-opus-5-5); the SDK
+                 reads ANTHROPIC_API_KEY or an `ant auth login` profile
 """
 
+import json
 import os
 import re
 import subprocess
@@ -33,6 +41,7 @@ REMOTE = os.environ.get("REMOTE", "https://rpc.onyx.testnets.gno.land:443")
 CHAINID = os.environ.get("CHAINID", "onyx-1")
 GAS_FEE = os.environ.get("GAS_FEE", "200000ugnot")
 LOW_HP = 6
+MODEL = os.environ.get("ORGEN_MODEL", "claude-opus-5-5")
 
 
 def gnokey(*args, stdin=None):
@@ -65,27 +74,106 @@ def chance(dice, dc, bonus):
     return sum(w for t, w in dist.items() if t >= need) / sides**n
 
 
+def effect(code):
+    """Parse an effect like "hp-3,gold+2,depth+1,item:Ember_Axe"."""
+    e = {"hp": 0, "gold": 0, "depth": 0, "item": None, "lose_item": False}
+    for part in (code or "nothing").split(","):
+        if part == "lose_item":
+            e["lose_item"] = True
+        elif part.startswith("item:"):
+            e["item"] = part[5:].replace("_", " ")
+        else:
+            m = re.fullmatch(r"(hp|gold|depth)([+-]\d+)", part)
+            if m:
+                e[m.group(1)] = int(m.group(2))
+    return e
+
+
+def value(e, hp):
+    """How good an outcome is for the hero. Depth is progress; HP matters
+    more when the hero is hurt; dying is the worst thing that can happen."""
+    if hp + e["hp"] <= 0:
+        return -100.0
+    hp_weight = 2.0 if hp <= LOW_HP else 1.0
+    v = 3.0 * e["depth"] + 0.5 * e["gold"] + hp_weight * e["hp"]
+    if e["item"]:
+        v += 4.0
+    if e["lose_item"]:
+        v -= 3.0
+    return v
+
+
 def decide(text):
     head = re.search(r"ORGEN round=(\d+) status=(\S+).*luck=([+-]\d+)", text)
     hp = int(re.search(r"hp=(\d+)/", text).group(1))
     luck = int(head.group(3))
     choices = []
-    for m in re.finditer(r'choice (\d+): "([^"]*)" kind=(\w+) check=(\S+)(?: dc=(\d+) bonus=([+-]\d+))?', text):
+    pattern = (r'choice (\d+): "([^"]*)" kind=(\w+) check=(\S+)(?: dc=(\d+) bonus=([+-]\d+))?'
+               r'(?: win=(\S+))?(?: lose=(\S+))?')
+    for m in re.finditer(pattern, text):
         idx, label, check = int(m.group(1)), m.group(2), m.group(4)
+        win, lose = effect(m.group(7)), effect(m.group(8))
         if check == "none":
-            p, why = 1.0, "no roll"
+            p = 1.0
+            odds = "no roll"
         else:
             p = chance(check, int(m.group(5)), int(m.group(6)) + luck)
-            why = f"{check} vs {m.group(5)}, bonus {m.group(6)}, omen {luck:+d}: {p:.0%}"
-        choices.append((idx, label, check, p, why))
-    if hp <= LOW_HP and any(c[2] == "none" for c in choices):
-        pick = next(c for c in choices if c[2] == "none")
-        reason = f"hero is at {hp} HP, so it takes the choice with no roll"
-    else:
-        rolled = [c for c in choices if c[2] != "none"] or choices
-        pick = max(rolled, key=lambda c: c[3])
-        reason = "best chance of success"
+            odds = f"{check} vs {m.group(5)}, bonus {m.group(6)}, omen {luck:+d}: {p:.0%}"
+        ev = p * value(win, hp) + (1 - p) * value(lose, hp)
+        why = f"{odds}; win {m.group(7) or '?'}" + (f", lose {m.group(8)}" if check != "none" else "") + f"; value {ev:+.1f}"
+        choices.append({"idx": idx, "label": label, "p": p, "ev": ev, "why": why})
+    pick = max(choices, key=lambda c: (c["ev"], c["p"]))
+    odds = "no roll needed" if pick["p"] >= 1 else f"{pick['p']:.0%} to succeed"
+    reason = f"best expected value ({pick['ev']:+.1f}), {odds}, hero at {hp} HP"
     return int(head.group(1)), head.group(2), choices, pick, reason
+
+
+def ask_claude(text, choices):
+    """Ask Claude to pick. Returns (choice index, reason) or None."""
+    try:
+        import anthropic
+    except ImportError:
+        print("  --llm needs the Anthropic SDK: pip install anthropic")
+        return None
+    odds = "\n".join(f"choice {c['idx']}: {c['label']}: {c['why']}" for c in choices)
+    prompt = (
+        "You are one player in Orgen, a co-op dungeon game on Gno.land. Everyone votes on the hero's next move; "
+        "the most-voted move is rolled on-chain. Pick the move you would vote for and say why in one sentence.\n\n"
+        "Game state (AgentBrief):\n" + text + "\nOdds and a simple value estimate per choice:\n" + odds
+    )
+    try:
+        client = anthropic.Anthropic()
+        resp = client.messages.create(
+            model=MODEL,
+            max_tokens=2000,
+            output_config={
+                "effort": "low",
+                "format": {
+                    "type": "json_schema",
+                    "schema": {
+                        "type": "object",
+                        "properties": {"choice": {"type": "integer"}, "reason": {"type": "string"}},
+                        "required": ["choice", "reason"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            messages=[{"role": "user", "content": prompt}],
+        )
+    except anthropic.APIError as err:
+        print(f"  Claude call failed ({type(err).__name__}); using the agent's own pick.")
+        return None
+    if resp.stop_reason == "refusal":
+        print("  Claude declined; using the agent's own pick.")
+        return None
+    text_out = next((b.text for b in resp.content if b.type == "text"), "")
+    try:
+        data = json.loads(text_out)
+    except json.JSONDecodeError:
+        return None
+    if data.get("choice") not in [c["idx"] for c in choices]:
+        return None
+    return data["choice"], data.get("reason", "")
 
 
 def call(func, *args):
@@ -108,23 +196,34 @@ def call(func, *args):
 
 def main():
     dry = "--dry-run" in sys.argv
+    llm = "--llm" in sys.argv
     if not dry and not os.environ.get("AGENT_KEY"):
         sys.exit("set AGENT_KEY to the gnokey key the agent votes from")
     text = brief()
     round_no, status, _, _, _ = decide(text)
     if status != "open":
-        print(f"Round {round_no} is waiting for its dice.")
-        if dry:
-            return
-        call("Advance")
-        text = brief()
+        print(f"Round {round_no} is closed and waiting for its dice.")
+        if not dry:
+            call("Advance")
+            text = brief()
     round_no, status, choices, pick, reason = decide(text)
     print(f"Round {round_no}:")
-    for idx, label, _, _, why in choices:
-        print(f"  {idx} {label}: {why}")
-    print(f"Pick: {pick[0]} {pick[1]} ({reason})")
-    if not dry:
-        call("Vote", round_no, pick[0])
+    for c in choices:
+        print(f"  {c['idx']} {c['label']}: {c['why']}")
+    choice, label = pick["idx"], pick["label"]
+    if llm:
+        answer = ask_claude(text, choices)
+        if answer:
+            choice, reason = answer
+            label = next(c["label"] for c in choices if c["idx"] == choice)
+            reason = f"Claude ({MODEL}): {reason}"
+    print(f"Pick: {choice} {label} ({reason})")
+    if dry or status != "open":
+        return
+    if call("Vote", round_no, choice):
+        after = decide(brief())[0]
+        if after != round_no:
+            print(f"Round {round_no} rolled at once: see {REALM.replace('gno.land', 'https://onyx.testnets.gno.land', 1)}:round/{round_no}")
 
 
 if __name__ == "__main__":

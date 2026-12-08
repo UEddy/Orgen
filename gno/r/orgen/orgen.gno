@@ -28,6 +28,7 @@ const ownerAddr address = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
 const (
 	pkgPath = "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen"
 	webPath = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen"
+	webHost = "https://onyx.testnets.gno.land" // for links shared outside gnoweb
 )
 
 // Game rules.
@@ -44,6 +45,9 @@ const (
 	OmenIllPercent     = 20 // below this share: ill omen
 	secondsPerDay      = int64(86400)
 	maxCallers         = 200 // ballots read when crediting foresight
+	// QuorumCap is the largest round whose voters the next round waits
+	// for. After a bigger round, the next one runs on its clock alone.
+	QuorumCap = 50
 	// idleWindow is how long an empty round stays open. The real clock
 	// starts at the first vote.
 	idleWindow = int64(100 * 365 * 86400)
@@ -75,6 +79,13 @@ var (
 	roundEnc int             // encounter id
 	rounds   = avl.NewTree() // pad(roundID) -> *roundvote.Round, kept so past ballots stay readable
 
+	// The quorum: the hands that voted in the last round. Once all of them
+	// have voted in this one, the round rolls at once instead of waiting
+	// for its clock.
+	lastVoters = avl.NewTree() // address -> true
+	quorumIn   int             // how many of lastVoters have voted this round
+	quorumOff  bool            // the last round was bigger than QuorumCap
+
 	// The story so far: pad(roundID) -> *Entry.
 	chronicle = avl.NewTree()
 
@@ -90,7 +101,7 @@ var (
 	totalVotes      int
 	deepestDepth    int
 	deepestHero     string
-	forgedInDeck    int
+	forgedMet       int // forged encounters the hero has met
 	forgeProposals  int
 	roundsWithVotes int
 )
@@ -114,6 +125,8 @@ func setup(now int64) {
 
 // Vote casts the caller's vote for choice (0-based) in the given round.
 // One vote per address per round. A round's clock starts at its first vote.
+// The round rolls in this same call once every hand from the last round
+// has voted (see quorumMet), so a lone player sees the dice at once.
 // If the round's time is up, this call rolls its dice first; the late vote
 // is not counted, but the roll it triggered stands.
 func Vote(cur realm, roundNumber int, choice int) {
@@ -157,12 +170,18 @@ func Vote(cur realm, roundNumber int, choice int) {
 	n, _ := r.voters.Get(caller.String()).(int)
 	r.voters.Set(caller.String(), n+1)
 	totalVotes++
+	if lastVoters.Has(caller.String()) {
+		quorumIn++
+	}
 
 	chain.Emit("Voted",
 		"round", strconv.Itoa(roundID),
 		"choice", strconv.Itoa(choice),
 		"voter", caller.String(),
 	)
+	if quorumMet() {
+		resolve(now)
+	}
 }
 
 // Advance resolves the current round if its time is up, and rolls the day

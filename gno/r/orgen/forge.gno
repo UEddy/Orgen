@@ -5,16 +5,15 @@ import (
 	"strconv"
 	"time"
 
-	dice "gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/dice/v0"
-	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/roundvote/v0"
 	"gno.land/p/nt/avl/v0"
 )
 
-// The Forge: any hand may propose one encounter a day, built only from fixed
-// parts. Tomorrow the Lantern House votes on today's proposals; the winner joins
-// the deck with its forger's name on it.
+// The Forge: any hand may forge one encounter a day, built only from fixed
+// parts. It joins the deck at once and goes to the front of the line: the
+// next round in its band is the forged encounter, with its forger's name on
+// it. If it kills the hero, the forger is named on the tombstone.
 
-// Proposal is one forged encounter waiting for a vote.
+// Proposal is one forged encounter and what became of it.
 type Proposal struct {
 	ID     int
 	Day    int64
@@ -23,24 +22,22 @@ type Proposal struct {
 	Band   int
 	Reward int // 0: gold, n: items[n-1]
 	Risk   int
-	Votes  int
-	Won    bool
 	EncID  int
+	Met    int // the round the hero met it, 0 while it waits
 }
 
 var (
 	proposalSeq int
-	pool        = []*Proposal{} // today's proposals
-	poolDay     int64
-	ballot      *roundvote.Round // tomorrow's vote on a past pool
-	ballotProps = []*Proposal{}
-	ballotDay   int64
-	forgeLog    = avl.NewTree() // pad(proposal id) -> *Proposal
+	forgedToday int
+	forgeDay    int64
+	waiting     = [][]*Proposal{{}, {}, {}} // per band, oldest first
+	forgeLog    = avl.NewTree()             // pad(proposal id) -> *Proposal
 )
 
-// Forge proposes an encounter from parts: foe (0-11), band (0 shallows,
+// Forge builds an encounter from parts: foe (0-11), band (0 shallows,
 // 1 deeps, 2 abyss), reward (0 gold, 1-12 an item) and risk (0 low,
-// 1 medium, 2 high). One proposal per hand per day, 20 per day in all.
+// 1 medium, 2 high). It joins the deck and waits at the front of its
+// band's line. One per hand per day, 20 per day in all.
 func Forge(cur realm, foe, band, reward, risk int) {
 	caller := guardPlayer(cur)
 	now := time.Now().Unix()
@@ -50,91 +47,49 @@ func Forge(cur realm, foe, band, reward, risk int) {
 	if h.LastForge == curDay+1 {
 		panic("orgen: you already forged today; come back tomorrow")
 	}
-	if poolDay != curDay {
-		pool = []*Proposal{}
-		poolDay = curDay
+	if forgeDay != curDay {
+		forgeDay = curDay
+		forgedToday = 0
 	}
-	if len(pool) >= ForgeCapPerDay {
-		panic("orgen: the forge is full today (20 proposals); come back tomorrow")
+	if forgedToday >= ForgeCapPerDay {
+		panic("orgen: the forge is full today (20 encounters); come back tomorrow")
 	}
 	proposalSeq++
 	p := &Proposal{
 		ID: proposalSeq, Day: curDay, Forger: caller,
 		Foe: foe, Band: band, Reward: reward, Risk: risk,
 	}
-	pool = append(pool, p)
+	p.EncID = addEncounter(buildForged(foe, band, reward, risk, caller, p.ID))
+	waiting[band] = append(waiting[band], p)
 	forgeLog.Set(pad(p.ID), p)
+	forgedToday++
 	h.LastForge = curDay + 1
 	h.Forged++
 	forgeProposals++
-	chain.Emit("Forged", "proposal", strconv.Itoa(p.ID), "forger", caller.String())
+	chain.Emit("Forged",
+		"proposal", strconv.Itoa(p.ID),
+		"encounter", strconv.Itoa(p.EncID),
+		"band", strconv.Itoa(band),
+		"forger", caller.String(),
+	)
 }
 
-// ForgeVote votes for one of the proposals on today's forge ballot.
-func ForgeVote(cur realm, proposal int) {
-	caller := guardPlayer(cur)
-	now := time.Now().Unix()
-	catchUp(now)
-	if ballot == nil || !ballot.Open(now) {
-		panic("orgen: there is no forge vote open right now")
+// nextForged takes the oldest forged encounter waiting in band, if any, and
+// marks it met in the round about to open.
+func nextForged(band int) (int, bool) {
+	line := waiting[band]
+	if len(line) == 0 {
+		return 0, false
 	}
-	idx := -1
-	for i, p := range ballotProps {
-		if p.ID == proposal {
-			idx = i
-			break
-		}
+	p := line[0]
+	waiting[band] = line[1:]
+	p.Met = roundID
+	forgedMet++
+	if h := getHand(p.Forger); h != nil {
+		h.ForgeMet++
 	}
-	if idx < 0 {
-		panic("orgen: proposal " + strconv.Itoa(proposal) + " is not on today's ballot")
-	}
-	if err := ballot.Vote(caller, idx, now); err != nil {
-		if err == roundvote.ErrAlreadyVoted {
-			panic("orgen: you already voted in today's forge")
-		}
-		panic("orgen: " + err.Error())
-	}
-	ballotProps[idx].Votes++
-	h := touch(caller)
-	h.ForgeVotes++
-	chain.Emit("ForgeVoted", "proposal", strconv.Itoa(proposal), "voter", caller.String())
-}
-
-// rollForge runs at the start of a new day: it closes yesterday's ballot,
-// adds the winner to the deck, and puts the last pool up for a vote.
-func rollForge(now int64, today int64) {
-	if ballot != nil && ballot.Expired(now) {
-		pick := 0
-		leaders := ballot.Leaders()
-		if len(leaders) > 1 {
-			s := seedFor("forge", "day:"+strconv.FormatInt(ballotDay, 10), "ballots:"+ballot.Digest())
-			pick = dice.Die(s, 0, len(leaders)) - 1
-		}
-		if err := ballot.Close(now, pick); err != nil {
-			panic("orgen: " + err.Error())
-		}
-		if w := ballot.Winner(); w >= 0 {
-			p := ballotProps[w]
-			e := buildForged(p.Foe, p.Band, p.Reward, p.Risk, p.Forger, p.ID)
-			p.EncID = addEncounter(e)
-			p.Won = true
-			forgedInDeck++
-			if h := getHand(p.Forger); h != nil {
-				h.ForgeWins++
-			}
-			chain.Emit("ForgeWon", "proposal", strconv.Itoa(p.ID), "encounter", strconv.Itoa(p.EncID))
-		}
-		ballot = nil
-		ballotProps = []*Proposal{}
-	}
-	if ballot == nil && len(pool) > 0 && poolDay < today {
-		start := today * secondsPerDay
-		ballot = roundvote.MustNew(len(pool), start, start+secondsPerDay)
-		ballotProps = pool
-		ballotDay = today
-		pool = []*Proposal{}
-		poolDay = today
-	}
+	chain.Emit("ForgedMet", "proposal", strconv.Itoa(p.ID), "round", strconv.Itoa(roundID))
+	return p.EncID, true
 }
 
 func validateParts(foe, band, reward, risk int) {
