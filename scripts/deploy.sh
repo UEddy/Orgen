@@ -21,6 +21,8 @@
 #   GAS       gas wanted per package, default 250000000 (the realm used ~173M locally)
 #   DEPOSIT   max storage deposit per package, default 40000000ugnot (the realm needed ~31.3 GNOT locally)
 #   SKIP_PKGS set to 1 to deploy only the realm (packages already live)
+#   PKG_ADDR  namespace of live dice/roundvote packages to import, default ADDR
+#             (with SKIP_PKGS=1, reuse packages another address deployed)
 #   GNOKEY    gnokey command, default gnokey (may include flags, e.g. "gnokey -home DIR")
 #   GNOKEY_TX_FLAGS extra flags for maketx (e.g. -insecure-password-stdin for local tests)
 set -euo pipefail
@@ -53,6 +55,10 @@ rm -rf "$WORK/gno/r/orgen/filetests"
 
 # Swap the development address and, for a dry run, the realm name.
 grep -rl "$DEV" "$WORK/gno" | xargs sed -i "s/$DEV/$ADDR/g"
+PKG_ADDR=${PKG_ADDR:-$ADDR}
+if [[ "$PKG_ADDR" != "$ADDR" ]]; then
+  grep -rl "gno.land/p/$ADDR/" "$WORK/gno/r" | xargs sed -i "s#gno.land/p/$ADDR/#gno.land/p/$PKG_ADDR/#g"
+fi
 if [[ "$REALM" != "orgen" ]]; then
   sed -i "s#/r/$ADDR/orgen\"#/r/$ADDR/$REALM\"#" "$WORK/gno/r/orgen/gnomod.toml" "$WORK/gno/r/orgen/orgen.gno"
   # The package name must match the last path element.

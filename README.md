@@ -132,7 +132,7 @@ A gas fee of 0.2 GNOT (`-gas-fee 200000ugnot`) was enough for every game call;
 ## Design
 
 The realm draws its own art as SVG: parchment cards, ink lines with a slight
-wobble, a wax seal, a chalk tally board for the live vote, pip dice with a
+wobble, a brass lantern as the mark, a chalk tally board for the live vote, pip dice with a
 stamped verdict, and a tombstone for each fallen hero. The hand-drawn look
 takes its cue from rough.js, PaperCSS and RPG interface frames. No code or
 assets were copied from them. Each drawing is seeded from its content, so the

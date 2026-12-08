@@ -8,7 +8,7 @@ import (
 
 // Art: the Lantern House's own hand-kept board. Warm parchment cards with
 // hand-inked borders (a seeded wobble, drawn twice like a pen going over a
-// line), votes chalked as tally marks on a slate, pip dice, and a wax seal
+// line), votes chalked as tally marks on a slate, pip dice, and an ink stamp
 // for every verdict. Earthy dye colours, a serif for names, no glow and no
 // neon. Everything is inline SVG served as data: images, with alt text.
 
@@ -17,7 +17,7 @@ const (
 	colPaperDim = "#E9DDC7"
 	colInk      = "#2A2420"
 	colInkSoft  = "#6E6259"
-	colMadder   = "#9E3B2C" // wax, wounds, failure
+	colMadder   = "#9E3B2C" // wounds, failure
 	colBrass    = "#A9822B" // gold
 	colMoss     = "#3F6B48" // success
 	colWoad     = "#2F4F6B"
@@ -137,34 +137,38 @@ func (s *svgDoc) label(x, y int, fill, str string) {
 		fontSans, `" fill="`, fill, `" font-weight="600">`, xmlEsc(strings.ToUpper(str)), `</text>`)
 }
 
-// seal draws the Orgen mark: a wax seal stamped with a five-bar tally.
-func (s *svgDoc) seal(cx, cy, r int) {
-	var d strings.Builder
-	const lobes = 14
-	// An irregular wax blob: points around the circle, pushed in and out.
-	angles := []int{0, 26, 51, 77, 103, 129, 154, 180, 206, 231, 257, 283, 309, 334}
-	for i := 0; i < lobes; i++ {
-		rr := r*10 + s.jit(r*10/12)
-		x, y := polar(cx*10, cy*10, rr, angles[i])
-		if i == 0 {
-			d.WriteString("M" + px(x) + " " + px(y))
-		} else {
-			d.WriteString(" L" + px(x) + " " + px(y))
-		}
+// lanternMark draws the Orgen mark: the Lantern House's brass lantern, lit,
+// with a warm halo and a few inked rays. It is drawn on a 100x100 grid and
+// scaled to fit a box of 2r around (cx, cy).
+func (s *svgDoc) lanternMark(cx, cy, r int) {
+	k := r * 2 // scale in hundredths
+	scale := strconv.Itoa(k/100) + "." + strconv.Itoa(k%100/10) + strconv.Itoa(k%10)
+	s.add(`<g transform="translate(`, strconv.Itoa(cx-r), ` `, strconv.Itoa(cy-r), `) scale(`, scale, `)" stroke-linejoin="round" stroke-linecap="round">`,
+		// Halo.
+		`<circle cx="50" cy="54" r="44" fill="#F2D48A" opacity=".28"/>`,
+		`<circle cx="50" cy="54" r="30" fill="#F2D48A" opacity=".35"/>`)
+	// Rays, inked by hand: three on each side.
+	for _, deg := range []int{155, 185, 215, 325, 355, 25} {
+		x1, y1 := polar(50, 54, 36, deg)
+		x2, y2 := polar(50, 54, 46, deg)
+		s.add(`<line x1="`, strconv.Itoa(x1), `" y1="`, strconv.Itoa(y1), `" x2="`, strconv.Itoa(x2), `" y2="`, strconv.Itoa(y2),
+			`" stroke="`, colBrass, `" stroke-width="3"/>`)
 	}
-	d.WriteString(" Z")
-	s.add(`<path d="`, d.String(), `" fill="`, colMadder, `" stroke="#7E2C20" stroke-width="1.2" stroke-linejoin="round"/>`)
-	s.add(`<circle cx="`, strconv.Itoa(cx), `" cy="`, strconv.Itoa(cy), `" r="`, strconv.Itoa(r*72/100),
-		`" fill="none" stroke="#C7705E" stroke-width="1.2" opacity=".8"/>`)
-	// Tally: four strokes and a slash.
-	u := r * 16 / 100
-	for i := 0; i < 4; i++ {
-		x := cx - 3*u/2 + i*u
-		s.add(`<line x1="`, strconv.Itoa(x), `" y1="`, strconv.Itoa(cy-2*u), `" x2="`, strconv.Itoa(x), `" y2="`, strconv.Itoa(cy+2*u),
-			`" stroke="`, colPaper, `" stroke-width="`, strconv.Itoa(max1(u/2)), `" stroke-linecap="round"/>`)
-	}
-	s.add(`<line x1="`, strconv.Itoa(cx-2*u-u/2), `" y1="`, strconv.Itoa(cy+u+u/2), `" x2="`, strconv.Itoa(cx+2*u+u/2), `" y2="`, strconv.Itoa(cy-u-u/2),
-		`" stroke="`, colPaper, `" stroke-width="`, strconv.Itoa(max1(u/2)), `" stroke-linecap="round"/>`)
+	s.add(
+		// Ring and cap.
+		`<circle cx="50" cy="10" r="5" fill="none" stroke="`, colInk, `" stroke-width="3"/>`,
+		`<path d="M35 27 L50 15 L65 27 Z" fill="`, colBrass, `" stroke="`, colInk, `" stroke-width="2.6"/>`,
+		`<rect x="31" y="26" width="38" height="6" rx="2" fill="`, colBrass, `" stroke="`, colInk, `" stroke-width="2.6"/>`,
+		// Glass, frame and flame.
+		`<rect x="35" y="32" width="30" height="40" rx="3" fill="#FBEBC0" stroke="`, colInk, `" stroke-width="2.6"/>`,
+		`<path d="M50 41 C57 50 58 57 50 65 C42 57 43 50 50 41 Z" fill="#E08A2B" stroke="`, colMadder, `" stroke-width="1.6"/>`,
+		`<path d="M50 52 C53 56 53 59 50 62 C47 59 47 56 50 52 Z" fill="#F7D36B"/>`,
+		`<line x1="43" y1="32" x2="43" y2="72" stroke="`, colInk, `" stroke-width="1.4"/>`,
+		`<line x1="57" y1="32" x2="57" y2="72" stroke="`, colInk, `" stroke-width="1.4"/>`,
+		// Base and foot.
+		`<rect x="31" y="72" width="38" height="7" rx="2" fill="`, colBrass, `" stroke="`, colInk, `" stroke-width="2.6"/>`,
+		`<rect x="37" y="79" width="26" height="5" rx="1" fill="`, colInk, `"/>`,
+		`</g>`)
 }
 
 // sin and cos of whole degrees, scaled by 1000, for the few angles we use.
@@ -203,11 +207,11 @@ func max1(n int) int {
 
 // ── Banner ───────────────────────────────────────────────────────────────
 
-// banner is the realm's masthead: the seal, the wordmark and the promise.
+// banner is the realm's masthead: the lantern, the wordmark and the promise.
 func banner() string {
 	s := newSVG(720, 118, "orgen-banner")
 	s.card()
-	s.seal(70, 59, 34)
+	s.lanternMark(70, 61, 40)
 	s.add(`<text x="122" y="66" font-size="40" letter-spacing="9" fill="`, colInk, `" font-weight="700">ORGEN</text>`)
 	s.inkLine(124, 78, 330, 78, colMadder, "1.4")
 	s.add(`<text x="124" y="97" font-size="15" font-style="italic" fill="`, colInkSoft, `">One hero, played by everyone on Gno.land.</text>`)
@@ -378,7 +382,7 @@ var pipLayout = [][][2]int{
 }
 
 // diceStrip draws the faces of a roll, the sum against the difficulty, and
-// a wax seal with the verdict.
+// an ink stamp with the verdict.
 func diceStrip(e *Entry) string {
 	if e.Notation == "" {
 		return ""
@@ -402,7 +406,7 @@ func diceStrip(e *Entry) string {
 	s.text(x, 80, 30, colInk, "700", strconv.Itoa(e.Total))
 	s.text(x+12+len(strconv.Itoa(e.Total))*17, 80, 17, colInkSoft, "500", "against "+strconv.Itoa(e.DC))
 
-	// The verdict, stamped in wax.
+	// The verdict, stamped in ink.
 	col, word := colMoss, "SUCCESS"
 	if !e.Success {
 		col, word = colMadder, "FAILURE"
@@ -441,7 +445,7 @@ func epitaphCard(r *runState) string {
 	s.centered(220, 170, 13, colInk, "500", "Depth "+strconv.Itoa(r.MaxDepth)+"  ·  "+plural(r.Rounds, "round", "rounds"))
 	s.centered(220, 192, 13, colInk, "500", "Carried by "+plural(r.voters.Size(), "hand", "hands"))
 	s.add(`<text x="220" y="220" font-size="13" font-style="italic" text-anchor="middle" fill="`, colMadder, `">undone by `, xmlEsc(r.Cause), `</text>`)
-	s.seal(372, 70, 22)
+	s.lanternMark(372, 70, 28)
 	alt := "Tombstone of " + r.Hero + ": depth " + strconv.Itoa(r.MaxDepth) + ", " + strconv.Itoa(r.Rounds) +
 		" rounds, carried by " + strconv.Itoa(r.voters.Size()) + " hands, undone by " + r.Cause
 	return s.image(alt)
