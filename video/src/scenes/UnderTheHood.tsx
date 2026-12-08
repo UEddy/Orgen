@@ -9,7 +9,7 @@ const boxes = [
   ["r/orgen", "The game, every page it renders, and read-only getters for other realms."],
 ];
 
-const facts = ["38 tests", "CI on every commit", "Vote ≈ 13M gas", "Gas stays flat after idle days", "No money at stake"];
+const facts = ["40 tests", "CI on every commit", "Vote ≈ 13M gas", "Gas stays flat after idle days", "No money at stake"];
 
 export const UnderTheHood: React.FC = () => {
   const frame = useCurrentFrame();
