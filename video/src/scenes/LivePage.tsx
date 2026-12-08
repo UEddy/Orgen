@@ -17,7 +17,7 @@ export const LivePage: React.FC = () => {
           width={620}
         />
         <div style={{ opacity: clampI(frame, [10, 30], [0, 1]), translate: `0px ${clampI(frame, [10, 40], [60, 0])}px` }}>
-          <Browser src="shots/home.png" url="gno.land/r/g1xs8g…pacv/orgen" width={1000} height={800} scroll={scroll} imgWidth={1000} />
+          <Browser src="shots/home.png" url="gno.land/r/g1xs8g…pacv/orgen/v2" width={1000} height={800} scroll={scroll} imgWidth={1000} />
         </div>
       </AbsoluteFill>
     </Paper>

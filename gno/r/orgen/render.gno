@@ -71,7 +71,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	for i, c := range enc.Choices {
 		action := "—"
 		if open {
-			action = "[**Vote →**](" + txlink.Realm(pkgPath).Call("Vote", "roundNumber", strconv.Itoa(roundID), "choice", strconv.Itoa(i)) + ")"
+			action = "[**Vote**](" + txlink.Realm(pkgPath).Call("Vote", "roundNumber", strconv.Itoa(roundID), "choice", strconv.Itoa(i)) + ")"
 		}
 		lose := "—"
 		if c.Dice != "" {
@@ -90,9 +90,9 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString("⌛ **Time is up.** The next action rolls the dice: [🎲 **Roll the dice**](" + txlink.Realm(pkgPath).Call("Advance") + ")\n\n")
 	}
 	if open && clockStarted() {
-		b.WriteString("*New here? Install [Adena](https://adena.app), get free test GNOT from the [faucet](https://faucet.gno.land), then click **Vote →**.*\n\n")
+		b.WriteString("*New here? Install [Adena](https://adena.app), get free test GNOT from the [faucet](https://faucet.gno.land), then click **Vote**.*\n\n")
 	} else if open {
-		b.WriteString("*New here? Install [Adena](https://adena.app), get free test GNOT from the [faucet](https://faucet.gno.land), then click **Vote →**. Steps are at the bottom of the page.*\n\n")
+		b.WriteString("*New here? Install [Adena](https://adena.app), get free test GNOT from the [faucet](https://faucet.gno.land), then click **Vote**. Steps are at the bottom of the page.*\n\n")
 	}
 
 	b.WriteString(nextUpText() + "\n\n")
@@ -111,7 +111,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("## First time at the Lantern House?\n\n")
 	b.WriteString("1. Install the [Adena](https://adena.app) wallet and pick the Gno.land testnet.\n")
 	b.WriteString("2. Get free test GNOT from the [faucet](https://faucet.gno.land).\n")
-	b.WriteString("3. Click **Vote →** next to the move you want and sign in Adena. Your name joins this round's hands.\n\n")
+	b.WriteString("3. Click **Vote** next to the move you want and sign in Adena. Your name joins this round's hands.\n\n")
 	b.WriteString("A vote costs about 0.2 test GNOT in fees, plus a storage deposit: about 0.2 test GNOT for a plain vote, " +
 		"0.8 on your first vote, and up to 1.7 when your vote rolls the dice. Test GNOT has no value.\n\n")
 	b.WriteString("*So far: " + plural(hands.Size(), "hand has", "hands have") + " played, " + plural(totalVotes, "vote", "votes") +

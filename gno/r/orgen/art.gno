@@ -289,6 +289,15 @@ func heroCard(h *heroState) string {
 	}
 	if len(h.Items) == 0 {
 		s.add(`<text x="224" y="208" font-size="13" font-style="italic" fill="`, colInkSoft, `">Empty-handed, for now.</text>`)
+	} else {
+		// A key for the dots: what each item adds.
+		s.add(`<text x="224" y="232" font-size="10" font-family="`, fontSans, `" fill="`, colInkSoft, `">+1 to rolls of its kind:</text>`)
+		lx := 340
+		for _, k := range []Kind{KindFight, KindSneak, KindWits} {
+			s.add(`<circle cx="`, strconv.Itoa(lx), `" cy="229" r="3.5" fill="`, kindColor(k), `"/>`)
+			s.add(`<text x="`, strconv.Itoa(lx+7), `" y="232" font-size="10" font-family="`, fontSans, `" fill="`, colInkSoft, `">`, k.String(), `</text>`)
+			lx += 52
+		}
 	}
 
 	// The depth rope on the right: three bands, a knot for the hero.

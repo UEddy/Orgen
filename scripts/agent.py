@@ -20,7 +20,7 @@ Usage:
 
 Environment:
   AGENT_KEY      gnokey key name to vote from (required unless --dry-run)
-  REALM          default gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen
+  REALM          default gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2
   REMOTE         default https://rpc.onyx.testnets.gno.land:443
   CHAINID        default onyx-1
   GAS_FEE        default 200000ugnot
@@ -36,7 +36,7 @@ import re
 import subprocess
 import sys
 
-REALM = os.environ.get("REALM", "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen")
+REALM = os.environ.get("REALM", "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2")
 REMOTE = os.environ.get("REMOTE", "https://rpc.onyx.testnets.gno.land:443")
 CHAINID = os.environ.get("CHAINID", "onyx-1")
 GAS_FEE = os.environ.get("GAS_FEE", "200000ugnot")

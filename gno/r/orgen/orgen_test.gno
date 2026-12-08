@@ -212,7 +212,7 @@ func TestEmptyRoundWaitsForTheFirstVote(cur realm, t *testing.T) {
 	uassert.Equal(t, 1, roundID)
 	uassert.True(t, round.Open(time.Now().Unix()))
 	uassert.True(t, strings.Contains(Render(""), "The clock starts at the first vote"))
-	uassert.True(t, strings.Contains(Render(""), "Vote →"))
+	uassert.True(t, strings.Contains(Render(""), "[**Vote**]("))
 	uassert.True(t, strings.Contains(AgentBrief(), "status=open clock=starts_at_first_vote"))
 
 	// The first vote starts the round's clock.

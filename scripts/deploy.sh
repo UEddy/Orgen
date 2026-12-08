@@ -16,7 +16,8 @@
 #   KEY       gnokey key name (required)
 #   CHAINID   default onyx-1
 #   REMOTE    default https://rpc.onyx.testnets.gno.land:443
-#   REALM     realm name under r/<ADDR>/, default orgen
+#   REALM     realm path under r/<ADDR>/, default orgen; a version such as
+#             orgen/v2 keeps the package name orgen
 #   GAS_FEE   default 1000000ugnot
 #   GAS       gas wanted per package, default 250000000 (the realm used ~173M locally)
 #   DEPOSIT   max storage deposit per package, default 40000000ugnot (the realm needed ~31.3 GNOT locally)
@@ -42,10 +43,11 @@ if [[ ! "$ADDR" =~ ^g1[0-9a-z]{38}$ ]]; then
   echo "ADDR does not look like a g1 address: $ADDR" >&2
   exit 1
 fi
-if [[ ! "$REALM" =~ ^[a-z][a-z0-9_]*$ ]]; then
-  echo "REALM must be lowercase letters, digits and underscores: $REALM" >&2
+if [[ ! "$REALM" =~ ^[a-z][a-z0-9_]*(/v[0-9]+)?$ ]]; then
+  echo "REALM must be lowercase letters, digits and underscores, optionally /vN: $REALM" >&2
   exit 1
 fi
+PKGNAME=${REALM%%/*}
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d)
@@ -61,8 +63,8 @@ if [[ "$PKG_ADDR" != "$ADDR" ]]; then
 fi
 if [[ "$REALM" != "orgen" ]]; then
   sed -i "s#/r/$ADDR/orgen\"#/r/$ADDR/$REALM\"#" "$WORK/gno/r/orgen/gnomod.toml" "$WORK/gno/r/orgen/orgen.gno"
-  # The package name must match the last path element.
-  sed -i "s/^package orgen$/package $REALM/" "$WORK"/gno/r/orgen/*.gno
+  # The package name must match the path's last element (before any /vN).
+  sed -i "s/^package orgen$/package $PKGNAME/" "$WORK"/gno/r/orgen/*.gno
 fi
 
 deploy() {
@@ -84,4 +86,4 @@ deploy "gno.land/r/$ADDR/$REALM" "$WORK/gno/r/orgen"
 
 echo "==> smoke test"
 $GNOKEY query vm/qeval -data "gno.land/r/$ADDR/$REALM.AgentBrief()" -remote "$REMOTE"
-echo "Done: https://latest.testnets.gno.land/r/$ADDR/$REALM"
+echo "Done: https://onyx.testnets.gno.land/r/$ADDR/$REALM"

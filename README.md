@@ -23,7 +23,8 @@ foresight, and the tombstone names everyone who warned against the move
 that killed the hero.
 
 Live on the Onyx testnet:
-[gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen)
+[gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2).
+The first version, at `…/orgen`, is paused; its pages stay readable.
 
 | Main page | A resolved round | The Forge |
 |---|---|---|
@@ -33,7 +34,7 @@ Live on the Onyx testnet:
 
 1. Open the realm page. It shows the hero, the current encounter and, for
    each move, its odds right now and what it wins or loses.
-2. Click **Vote →** next to a choice. Adena opens with the transaction filled
+2. Click **Vote** next to a choice. Adena opens with the transaction filled
    in. If you're playing alone, your vote rolls the dice at once. With
    others, the vote that completes the round rolls it, once the round has
    been open 15 seconds. Otherwise it starts the round's clock, and
@@ -42,7 +43,7 @@ Live on the Onyx testnet:
    done with the same throw. If the clock ran out first, click
    **Roll the dice**.
 4. Open **Chronicle**, pick a round, then **Check this roll yourself**. The
-   page gives a one-line Python command that reproduces the dice.
+   page gives a single Python command that reproduces the dice.
 5. Open **Hall of the Fallen** to read the tombstones.
 6. Open **The Forge** and build an encounter. It joins the dungeon at once
    and is the next card the hero meets at that depth.
@@ -144,7 +145,7 @@ On Onyx all three live under the keeper's address,
 `g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv`:
 [dice/v0](https://onyx.testnets.gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/dice/v0),
 [roundvote/v0](https://onyx.testnets.gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/roundvote/v0) and
-[orgen](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen).
+[orgen/v2](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2).
 
 Other realms can read Orgen through getters that return copies:
 `CurrentHero()`, `CurrentRound()`, `GetRun(id)`, `GetHand(addr)` and
@@ -199,20 +200,20 @@ Round 3:
 Pick: 0 Pay 3 gold (best expected value (+1.5), no roll needed, hero at 15 HP)
 ```
 
-An earlier version of the agent voted in round 1 of the live game from its
-own address,
+An earlier version of the agent voted in round 1 of the first live version
+(now paused) from its own address,
 [g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
 
 ## Gas and fees (measured on a local node with the same code)
 
 | Action | Gas used | Storage deposit |
 |---|---|---|
-| `Vote` | 16M–18M | ~0.2 GNOT, ~0.8 GNOT on a player's first vote |
-| `Vote` that rolls the dice | 23M–27M | 1.4–1.7 GNOT |
+| `Vote` | 16M to 18M | ~0.2 GNOT, ~0.8 GNOT on a player's first vote |
+| `Vote` that rolls the dice | 23M to 27M | 1.4 to 1.7 GNOT |
 | `Advance` (rolls the dice) | ~24M | ~0.9 GNOT |
 | `Forge` | ~16M | ~1.2 GNOT |
 | Keeper setting | ~8M | almost none |
-| Deploy the realm (on Onyx, earlier version) | ~143M | ~31 GNOT |
+| Deploy the realm (on Onyx) | ~198M | ~46 GNOT |
 
 A gas fee of 0.2 GNOT (`-gas-fee 200000ugnot`) was enough for every game call;
 0.05 GNOT was refused.
@@ -221,7 +222,7 @@ A gas fee of 0.2 GNOT (`-gas-fee 200000ugnot`) was enough for every game call;
 
 The realm draws its own art as SVG: parchment cards, ink lines with a slight
 wobble, a brass lantern as the mark, a chalk tally board for the live vote, pip dice with a
-stamped verdict, and a tombstone for each fallen hero. The hand-drawn look
+stamped verdict, and a tombstone for each fallen hero. The hand drawn look
 takes its cue from rough.js, PaperCSS and RPG interface frames. No code or
 assets were copied from them. Each drawing is seeded from its content, so the
 same page always renders the same way.
@@ -264,6 +265,6 @@ steps until you confirm.
 
 ## Credits
 
-Built on Gno.land and its open-source packages: `p/nt/avl`, `p/nt/mux`,
+Built on Gno.land and its open source packages: `p/nt/avl`, `p/nt/mux`,
 `p/nt/ownable`, `p/moul/txlink` and `r/sys/users` (Gno GPL). Text uses the
 reader's system fonts. All game text and art in this repository are original.
