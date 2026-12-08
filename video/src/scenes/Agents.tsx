@@ -3,15 +3,17 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Paper, Terminal, TitleBlock } from "../components";
 import { C, F, rise } from "../theme";
 
-// The real output of scripts/agent.py voting on the live game.
+// scripts/agent.py voting on orgen/v2, round 21. The lines are its real output,
+// with the omen and the win/lose effects trimmed to fit.
 const lines: [string, string][] = [
   ["$ AGENT_KEY=orgen-agent scripts/agent.py", C.glow],
-  ["Round 1:", C.chalk],
-  ["  0 Pay 3 gold: no roll", C.chalk],
-  ["  1 Fight the court: 2d6 vs 8, bonus +0, omen +0: 42%", C.chalk],
-  ["  2 Out-talk him: 2d6 vs 9, bonus +0, omen +0: 28%", C.chalk],
-  ["Pick: 1 Fight the court (best chance of success)", "#9CC8A4"],
-  ["  Vote[1, 1]: OK", "#9CC8A4"],
+  ["Round 21:", C.chalk],
+  ["  0 Run across: 2d6 vs 9, bonus +2: 58%; value +1.9", C.chalk],
+  ["  1 Smash the jaws: 2d6 vs 10, bonus +0: 17%; value -3.0", C.chalk],
+  ["  2 Find another way: no roll; value -1.0", C.chalk],
+  ["Pick: 0 Run across (best expected value, 58% to succeed)", "#9CC8A4"],
+  ["  Vote[21, 0]: OK", "#9CC8A4"],
+  ["Round 21 rolled at once.", "#9CC8A4"],
 ];
 
 export const Agents: React.FC = () => {
@@ -22,7 +24,7 @@ export const Agents: React.FC = () => {
         <TitleBlock
           label="AI agents"
           title="Agents play by the same rules."
-          sub="An agent reads AgentBrief(), decides, and votes from its own address. One address, one vote."
+          sub="The example agent reads AgentBrief(), works out the exact odds, and votes from its own address. Add --llm and Claude picks. One address, one vote."
           width={600}
         />
         <div style={{ width: 1030 }}>
@@ -36,7 +38,7 @@ export const Agents: React.FC = () => {
             </Terminal>
           </div>
           <div style={{ ...rise(frame, 130), marginTop: 36, fontFamily: F.serif, fontStyle: "italic", fontSize: 44, color: C.inkSoft }}>
-            It voted with the player in round 1. The odds were 42%, and the dice said no.
+            It took the best odds in round 21. The dice came up 8 against 9.
           </div>
         </div>
       </AbsoluteFill>

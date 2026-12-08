@@ -3,12 +3,12 @@ import { AbsoluteFill, Img, staticFile, useCurrentFrame } from "remotion";
 import { Label, Paper, Stamp, TitleBlock } from "../components";
 import { C, F, clampI, rise } from "../theme";
 
-// Round 1 on the live game. Every choice is checked with the same throw, so
+// Round 2 on orgen/v2. Every choice is checked with the same throw, so
 // the page can say what the other roads would have done.
 const ROADS = [
-  { name: "Fight the court", votes: "2 votes · taken", check: "4 against 8", word: "FAILURE", color: C.madder, at: 40 },
-  { name: "Pay 3 gold", votes: "0 votes", check: "no roll needed", word: "WOULD WORK", color: C.moss, at: 170 },
-  { name: "Out-talk him", votes: "0 votes", check: "4 against 9", word: "WOULD FAIL", color: C.inkSoft, at: 215 },
+  { name: "Run for it", votes: "1 vote · won the tie", check: "6 against 6", word: "SUCCESS", color: C.moss, at: 40 },
+  { name: "Swing the torch", votes: "1 vote", check: "6 against 7", word: "WOULD FAIL", color: C.madder, at: 170 },
+  { name: "Lie flat and wait", votes: "0 votes", check: "no roll needed", word: "WOULD WORK", color: C.inkSoft, at: 215 },
 ];
 
 export const Roads: React.FC = () => {

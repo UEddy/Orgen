@@ -1,14 +1,12 @@
 # Orgen demo video
 
-The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2 minutes 20 seconds at 1920×1080 and 30 fps. The vote and roll scenes are screen recordings of the live realm on Onyx, signed in the Adena wallet. The narration is `public/voiceover.mp3`, and `NARRATION` in `src/scenes/index.ts` turns it on or off.
+The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2 minutes 20 seconds at 1920×1080 and 30 fps. The narration is `public/voiceover.mp3`, and `NARRATION` in `src/scenes/index.ts` turns it on or off.
 
-Most scenes use real material from the live game on the Onyx testnet:
-- page screenshots;
-- round 1's roll ([1 5], 6 against 6);
-- the exact verify command and what it prints;
-- the agent's real output.
-
-The tombstone, omen and forge scenes use the realm's own drawing code with example data, and the video labels them as examples.
+Every scene uses real material from `orgen/v2` on the Onyx testnet:
+- screen recordings of a solo vote, a two-player round with a tie, and a forged card, signed in the Adena wallet;
+- page captures of round 14, where Maelis fell, the stone in the Hall of the Fallen, and the next hero carrying the Shadow Cloak;
+- the verify command for round 14 and what it prints;
+- the example agent's output from round 21, trimmed to fit.
 
 ```sh
 npm i
@@ -24,5 +22,6 @@ If Chrome can't be downloaded, point Remotion at a local one with `--browser-exe
 | `src/scenes/` | One file per scene |
 | `src/scenes/index.ts` | Scene order and length |
 | `src/components.tsx` | Parchment, lantern, dice, stamp, terminal and browser frame |
-| `public/shots/` | Screenshots from the live game |
+| `public/footage/` | Screen recordings from the live game |
+| `public/shots/` | Page captures from the live game |
 | `public/fonts/` | Fraunces, EB Garamond, Inter and JetBrains Mono (SIL Open Font License) |
