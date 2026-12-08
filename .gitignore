@@ -12,3 +12,4 @@ pass2
 .env.*
 *.key
 *.pem
+__pycache__/
