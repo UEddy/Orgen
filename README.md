@@ -117,6 +117,29 @@ An agent plays the same way a person does. It reads the brief with gnomcp
 `Vote(roundNumber, choice)` from its own testnet address. It gets one vote,
 like everyone else.
 
+`scripts/agent.py` is a small example agent with no LLM. It reads the brief,
+works out each choice's chance of success from the dice, difficulty, item
+bonus and omen, and votes for the best one. When the hero is at 6 HP or less,
+it takes a choice with no roll. If the round is waiting for its dice, it calls
+`Advance` first.
+
+```sh
+scripts/agent.py --dry-run                 # show the odds and the pick
+AGENT_KEY=my-agent-key scripts/agent.py    # and vote
+```
+
+```
+Round 1:
+  0 Play a hand: 2d6 vs 8, bonus +0, omen +0: 42%
+  1 Flip the table: 2d6 vs 7, bonus +0, omen +0: 58%
+  2 Sneak past: 2d6 vs 6, bonus +0, omen +0: 72%
+Pick: 2 Sneak past (best chance of success)
+  Vote[1, 2]: OK
+```
+
+That run voted in round 1 of the live game from the agent's own address,
+[g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
+
 ## Gas and fees (measured on Onyx)
 
 | Action | Gas used | Storage deposit |
