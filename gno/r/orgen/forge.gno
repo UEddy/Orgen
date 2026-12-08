@@ -11,7 +11,7 @@ import (
 )
 
 // The Forge: any hand may propose one encounter a day, built only from fixed
-// parts. Tomorrow the tavern votes on today's proposals; the winner joins
+// parts. Tomorrow the Lantern House votes on today's proposals; the winner joins
 // the deck with its forger's name on it.
 
 // Proposal is one forged encounter waiting for a vote.

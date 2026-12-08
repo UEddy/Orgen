@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Art: the tavern's own hand-kept board. Warm parchment cards with
+// Art: the Lantern House's own hand-kept board. Warm parchment cards with
 // hand-inked borders (a seeded wobble, drawn twice like a pen going over a
 // line), votes chalked as tally marks on a slate, pip dice, and a wax seal
 // for every verdict. Earthy dye colours, a serif for names, no glow and no
@@ -210,11 +210,11 @@ func banner() string {
 	s.seal(70, 59, 34)
 	s.add(`<text x="122" y="66" font-size="40" letter-spacing="9" fill="`, colInk, `" font-weight="700">ORGEN</text>`)
 	s.inkLine(124, 78, 330, 78, colMadder, "1.4")
-	s.add(`<text x="124" y="97" font-size="15" font-style="italic" fill="`, colInkSoft, `">One hero. Every hand on Gno.land. Nobody owns it.</text>`)
-	s.label(560, 50, colInkSoft, "a tavern game")
+	s.add(`<text x="124" y="97" font-size="15" font-style="italic" fill="`, colInkSoft, `">One hero, played by everyone on Gno.land.</text>`)
+	s.label(560, 50, colInkSoft, "the lantern house")
 	s.label(560, 68, colInkSoft, "played on-chain")
 	s.label(560, 86, colMadder, "one vote per hand")
-	return s.image("Orgen: one hero, every hand on Gno.land, nobody owns it")
+	return s.image("Orgen: one hero, played by everyone on Gno.land")
 }
 
 // ── Hero card ────────────────────────────────────────────────────────────
@@ -292,8 +292,9 @@ func heroCard(h *heroState) string {
 	for b := 0; b < 3; b++ {
 		y := 34 + b*61
 		s.inkLine(664, y, 680, y, colInk, "1.2")
-		s.add(`<text x="664" y="`, strconv.Itoa(y+36), `" font-size="9" font-family="`, fontSans, `" fill="`, colInkSoft,
-			`" transform="rotate(-90 664 `, strconv.Itoa(y+36), `)" letter-spacing="1">`, strings.ToUpper(bandNames[b]), `</text>`)
+		// Each band's name runs up the rope's left side, centred in its band.
+		s.add(`<text x="660" y="`, strconv.Itoa(y+30), `" font-size="9" font-family="`, fontSans, `" fill="`, colInkSoft,
+			`" text-anchor="middle" transform="rotate(-90 660 `, strconv.Itoa(y+30), `)" letter-spacing="1">`, strings.ToUpper(bandNames[b]), `</text>`)
 	}
 	ky := 34 + clamp(h.Depth, 0, 11)*182/12
 	s.add(`<circle cx="672" cy="`, strconv.Itoa(ky), `" r="6" fill="`, colMadder, `" stroke="`, colInk, `" stroke-width="1.2"/>`)
@@ -317,7 +318,7 @@ func kindColor(k Kind) string {
 
 // ── Tally board ──────────────────────────────────────────────────────────
 
-// tallyBoard chalks tonight's votes on the tavern slate.
+// tallyBoard chalks tonight's votes on the house slate.
 func tallyBoard(enc *Encounter, counts []int, roundNo int) string {
 	rows := len(enc.Choices)
 	h := 64 + rows*40

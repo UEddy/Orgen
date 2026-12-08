@@ -1,13 +1,13 @@
 // Package orgen is one hero played by everyone on Gno.land.
 //
-// Every round the tavern votes on the hero's next move, one vote per
+// Every round the Lantern House votes on the hero's next move, one vote per
 // address. When the round's time is up, the next call rolls dice anyone can
 // re-check, the hero lives with the result, and a new round opens. When the
 // hero dies the run goes into the Hall of the Fallen with every hand that
 // played it.
 //
 // Players forge new encounters from fixed parts (no free text), and the
-// tavern's loyalty becomes the hero's luck: the Omen.
+// house's loyalty becomes the hero's luck: the Omen.
 package orgen
 
 import (
@@ -48,7 +48,7 @@ const (
 // Error messages. Realms panic on bad input; these strings are what the
 // caller sees.
 const (
-	errPaused      = "orgen: the tavern is closed for a moment (paused by the keeper)"
+	errPaused      = "orgen: the Lantern House is closed for a moment (paused by the keeper)"
 	errNotUserCall = "orgen: only a direct call from a wallet counts (no scripts, no contracts)"
 	errSpoofed     = "orgen: spoofed realm"
 	errNotOwner    = "orgen: only the keeper can do that"

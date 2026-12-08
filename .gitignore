@@ -1,3 +1,14 @@
 # Local tooling
 .gno/
 *.log
+
+# Never commit secrets: gnokey stores, passwords, env files
+keys/
+gnokeys/
+*.pass
+pass
+pass2
+.env
+.env.*
+*.key
+*.pem

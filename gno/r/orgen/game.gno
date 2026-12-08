@@ -95,7 +95,7 @@ func seedFor(parts ...string) []byte {
 
 // catchUp brings the world up to date: at most one day roll-over and at
 // most one round resolution per call, so gas stays bounded however long the
-// tavern sat empty.
+// house sat empty.
 func catchUp(now int64) {
 	rollDay(now)
 	if round.Expired(now) {
@@ -141,7 +141,7 @@ func resolve(now int64) {
 		mustClose(now, 0)
 		hero.HP = clamp(hero.HP+1, 0, MaxHP)
 		e.Success = true
-		e.Outcome = "The tavern was quiet. " + hero.Name + " rested by the fire."
+		e.Outcome = "The Lantern House was quiet. " + hero.Name + " rested by the fire."
 	} else {
 		pick := 0
 		if len(leaders) > 1 {

@@ -36,7 +36,7 @@ The keeper is the deploying address, held in `p/nt/ownable`.
 - A vote is O(1): one tree insert and a counter.
 - Closing a round is O(choices), never O(voters).
 - `catchUp` resolves at most one round and one forge day per call, however
-  long the tavern sat idle. Test: `TestCatchUpIsBounded`.
+  long the game sat idle. Test: `TestCatchUpIsBounded`.
 - The forge accepts at most 20 proposals a day and one per address.
 - Every list page is paginated.
 

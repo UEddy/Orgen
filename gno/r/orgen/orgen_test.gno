@@ -116,7 +116,7 @@ func TestContractsAndScriptsCannotPlay(cur realm, t *testing.T) {
 	uassert.Equal(t, 0, round.Total())
 }
 
-func TestPausedTavern(cur realm, t *testing.T) {
+func TestPausedHouse(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(ownerAddr))
 	SetPaused(cross(cur), true)
@@ -178,7 +178,7 @@ func TestMostVotedChoiceIsPlayed(cur realm, t *testing.T) {
 	uassert.Equal(t, 1, hero.Depth)
 	uassert.Equal(t, 2, roundID)
 	uassert.True(t, round.Open(time.Now().Unix()))
-	uassert.True(t, strings.Contains(Render(""), "The tavern chose **Pay 3 gold** (3 hands)"))
+	uassert.True(t, strings.Contains(Render(""), "The Lantern House chose **Pay 3 gold** (2 of 3 hands)"))
 }
 
 func TestQuietRoundHeroRests(cur realm, t *testing.T) {

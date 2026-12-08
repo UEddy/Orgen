@@ -31,7 +31,7 @@ func init() {
 	router.HandleFunc("how", renderHow)
 	router.HandleFunc("agent", renderAgent)
 	router.SetNotFoundHandler(func(res *mux.ResponseWriter, req *mux.Request) {
-		res.Write("# Lost in the dark\n\nNo such room in the tavern. [Back to the fire](" + webPath + ")\n")
+		res.Write("# Lost in the dark\n\nNo such room in the Lantern House. [Back to the fire](" + webPath + ")\n")
 	})
 }
 
@@ -40,7 +40,7 @@ func Render(path string) string {
 	return router.Render(path)
 }
 
-const nav = "[🔥 Tavern](" + webPath + ") · [📜 Chronicle](" + webPath + ":chronicle) · " +
+const nav = "[🏮 Lantern House](" + webPath + ") · [📜 Chronicle](" + webPath + ":chronicle) · " +
 	"[🪦 Hall of the Fallen](" + webPath + ":fallen) · [⚒️ Forge](" + webPath + ":forge) · " +
 	"[📊 Stats](" + webPath + ":stats) · [❔ How it works](" + webPath + ":how)\n\n"
 
@@ -90,7 +90,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 			") · [Check this roll yourself](" + webPath + ":verify/" + strconv.Itoa(e.Round) + ")\n\n")
 	}
 
-	b.WriteString("## First time in the tavern?\n\n")
+	b.WriteString("## First time at the Lantern House?\n\n")
 	b.WriteString("1. Install the [Adena](https://adena.app) wallet and pick the Gno.land testnet.\n")
 	b.WriteString("2. Get free test GNOT from the [faucet](https://faucet.gno.land).\n")
 	b.WriteString("3. Click **Vote →** next to the move you want. Your name joins this round's hands.\n\n")
@@ -101,9 +101,9 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 func omenAlert() string {
 	switch omen {
 	case 1:
-		return "> [!TIP]\n> **Good omen.** Yesterday the tavern came back. The hero has **+1 on every roll** today.\n>\n> " + omenProgress() + "\n\n"
+		return "> [!TIP]\n> **Good omen.** Yesterday the Lantern House came back. The hero has **+1 on every roll** today.\n>\n> " + omenProgress() + "\n\n"
 	case -1:
-		return "> [!WARNING]\n> **Ill omen.** Yesterday the tavern stayed away. The hero has **−1 on every roll** today.\n>\n> " + omenProgress() + "\n\n"
+		return "> [!WARNING]\n> **Ill omen.** Yesterday the Lantern House stayed away. The hero has **−1 on every roll** today.\n>\n> " + omenProgress() + "\n\n"
 	}
 	return "> [!NOTE]\n> **No omen today.** Luck is even.\n>\n> " + omenProgress() + "\n\n"
 }
@@ -133,7 +133,7 @@ func renderRound(res *mux.ResponseWriter, req *mux.Request) {
 		return
 	}
 	if n == roundID {
-		res.Write("# Round " + strconv.Itoa(n) + " is still open\n\n" + nav + "[Vote on the tavern page](" + webPath + ")\n")
+		res.Write("# Round " + strconv.Itoa(n) + " is still open\n\n" + nav + "[Vote on the main page](" + webPath + ")\n")
 		return
 	}
 	e := getEntry(n)
@@ -241,7 +241,7 @@ func renderFallen(res *mux.ResponseWriter, req *mux.Request) {
 	page := pageParam(req)
 	var b strings.Builder
 	b.WriteString("# 🪦 Hall of the Fallen\n\n" + nav)
-	b.WriteString("Every hero the tavern has played, and lost. Each stone names the hands that carried them.\n\n")
+	b.WriteString("Every hero the Lantern House has played, and lost. Each stone names the hands that carried them.\n\n")
 	dead := runs.Size() - 1 // the current run is alive
 	if dead <= 0 {
 		b.WriteString("*No hero has fallen yet. " + hero.Name + " is the first, and still standing.*\n")
@@ -277,7 +277,7 @@ func renderEpitaph(res *mux.ResponseWriter, req *mux.Request) {
 	}
 	var b strings.Builder
 	if r.Alive {
-		b.WriteString("# " + r.Hero + " still stands\n\n" + nav + "[See them in the tavern](" + webPath + ")\n")
+		b.WriteString("# " + r.Hero + " still stands\n\n" + nav + "[See them at the Lantern House](" + webPath + ")\n")
 		res.Write(b.String())
 		return
 	}
@@ -298,7 +298,7 @@ func renderEpitaph(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString("- … and " + strconv.Itoa(r.voters.Size()-100) + " more\n")
 	}
 	if r.voters.Size() == 0 {
-		b.WriteString("*Nobody. The dungeon took them while the tavern slept.*\n")
+		b.WriteString("*Nobody. The dungeon took them while the Lantern House slept.*\n")
 	}
 	res.Write(b.String())
 }
@@ -309,8 +309,8 @@ func renderForge(res *mux.ResponseWriter, req *mux.Request) {
 	now := time.Now().Unix()
 	var b strings.Builder
 	b.WriteString("# ⚒️ The Forge\n\n" + nav)
-	b.WriteString("The tavern builds its own dungeon. Each day every hand may forge one encounter from fixed parts. " +
-		"The next day the tavern votes, and the winner joins the deck with its forger's name on it. " +
+	b.WriteString("The Lantern House builds its own dungeon. Each day every hand may forge one encounter from fixed parts. " +
+		"The next day the Lantern House votes, and the winner joins the deck with its forger's name on it. " +
 		"If it ever kills a hero, the forger is named on the tombstone.\n\n")
 
 	b.WriteString("## Today's vote\n\n")
@@ -434,7 +434,7 @@ func renderHand(res *mux.ResponseWriter, req *mux.Request) {
 
 func renderStats(res *mux.ResponseWriter, req *mux.Request) {
 	var b strings.Builder
-	b.WriteString("# 📊 The tavern in numbers\n\n" + nav)
+	b.WriteString("# 📊 The Lantern House in numbers\n\n" + nav)
 	b.WriteString("All counted on-chain by the realm.\n\n| | |\n|---|---|\n")
 	b.WriteString("| Hands (unique addresses) | " + strconv.Itoa(hands.Size()) + " |\n")
 	b.WriteString("| Votes cast | " + strconv.Itoa(totalVotes) + " |\n")
@@ -475,14 +475,14 @@ func renderHow(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("**Checks.** Most moves roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak or Wits) adds +1, up to +3. " +
 		"The day's omen adds +1, 0 or −1.\n\n")
 	b.WriteString("**Death is permanent.** At 0 HP the hero falls, the run goes into the Hall of the Fallen with every hand that played it, " +
-		"and a new hero is born at the tavern door.\n\n")
+		"and a new hero is born at the Lantern House door.\n\n")
 	b.WriteString("**The Omen.** If at least half of yesterday's hands come back today, tomorrow is lucky (+1). " +
 		"If fewer than a fifth do, tomorrow is cursed (−1). Omens start once " + strconv.Itoa(OmenMinHands) + " hands play in a day.\n\n")
-	b.WriteString("**The Forge.** Players propose new encounters from fixed parts; the tavern votes the next day; the winner joins the deck.\n\n")
+	b.WriteString("**The Forge.** Players propose new encounters from fixed parts; the Lantern House votes the next day; the winner joins the deck.\n\n")
 	b.WriteString("## What is fair\n\n")
 	b.WriteString("- One vote per address per round. Only direct wallet calls count: no scripts, no contracts.\n")
 	b.WriteString("- Every roll can be [checked by hand](" + webPath + ":verify/" + strconv.Itoa(maxInt(roundID-1, 1)) + ").\n")
-	b.WriteString("- The keeper can change the round length, pause the tavern, and add official encounters. " +
+	b.WriteString("- The keeper can change the round length, pause the game, and add official encounters. " +
 		"The keeper **cannot** vote twice, change votes or rolls, or rewrite the chronicle.\n")
 	b.WriteString("- No money is at stake. Playing costs only the network fee.\n")
 	res.Write(b.String())
@@ -503,7 +503,7 @@ func entryStory(e *Entry) string {
 		b.WriteString(e.Outcome)
 	} else {
 		c := enc.Choices[e.Choice]
-		b.WriteString("The tavern chose **" + c.Label + "** (" + plural(e.Hands, "hand", "hands") + "). ")
+		b.WriteString("The Lantern House chose **" + c.Label + "** (" + strconv.Itoa(e.Counts[e.Choice]) + " of " + plural(e.Hands, "hand", "hands") + "). ")
 		if e.Notation != "" {
 			res := "Success"
 			if !e.Success {

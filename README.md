@@ -1,73 +1,87 @@
 # Orgen
 
-**One hero. Every hand on Gno.land. Nobody owns it.**
+![Orgen banner](docs/brand/banner.png)
 
-Orgen is a co-op dungeon crawl that lives entirely on-chain and renders in
-gnoweb. Each round the tavern votes on the hero's next move, one vote per
-address. When time is up, the realm rolls dice that anyone can re-check, and
-the hero lives with the result. When the hero dies, the run goes into the
-Hall of the Fallen with the name of every player who carried it.
+Orgen is a co-op dungeon crawl on Gno.land. There is one hero, and everyone
+plays it. Each round the Lantern House (all the players) votes on the hero's
+next move, one vote per address. When the round closes, the realm rolls dice
+you can recompute yourself, and the hero takes the result. When the hero dies,
+the run goes into the Hall of the Fallen with the address of every player who
+voted in it.
 
-Two things make it different:
+Live on the Onyx testnet:
+[gno.land/r/g1vxj6zck2q3ptaehjpyy55saqht2a05xk0wdmm5/orgen](https://onyx.testnets.gno.land/r/g1vxj6zck2q3ptaehjpyy55saqht2a05xk0wdmm5/orgen)
 
-- **The Omen.** If at least half of yesterday's players come back today, the
-  hero is lucky tomorrow (+1 to every roll). If almost nobody does, the hero
-  is cursed. Coming back is part of the game.
-- **The Forge.** Players build the dungeon. Each day anyone can forge one
-  encounter from fixed parts; the next day the tavern votes, and the winner
-  joins the deck with its forger's name on it, and on any tombstone it causes.
+| Main page | A resolved round | The Forge |
+|---|---|---|
+| ![Main page](docs/preview/home.png) | ![Round page](docs/preview/round.png) | ![Forge page](docs/preview/forge.png) |
 
-> Test deploy live on the Onyx testnet: [orgen_rc1](https://onyx.testnets.gno.land/r/g1yft3tl5e3e9w36gmns4p8vxnap889udld824lk/orgen_rc1). The final path `orgen` follows on Dec 13.
+## Try it in two minutes
 
-## Judge it in 2 minutes
-
-1. Open the realm page. You see the hero card, today's omen, the encounter
-   and its choices with live votes.
-2. Click **Vote →** on a choice. Adena opens with the transaction filled in.
-3. Open **Chronicle** and pick any round, then **Check this roll yourself**:
-   the page gives a one-line Python command that reproduces the dice.
+1. Open the realm page. It shows the hero, today's omen, the current
+   encounter and the votes so far.
+2. Click **Vote →** next to a choice. Adena opens with the transaction filled
+   in.
+3. Open **Chronicle**, pick a round, then **Check this roll yourself**. The
+   page gives a one-line Python command that reproduces the dice.
 4. Open **Hall of the Fallen** to read the tombstones.
 
-## How it works
+## The Omen
+
+The game counts who plays each day. If at least half of yesterday's players
+come back today, tomorrow's rolls get +1. If fewer than a fifth come back,
+they get −1. There is no omen unless at least 3 players played the day
+before.
+
+## The Forge
+
+Players add to the dungeon. Once a day, each address can forge one encounter
+from fixed parts: a foe, a depth, a reward and a risk level. The next day
+everyone votes on the day's proposals, and the winner goes into the deck with
+the forger's address on it. If that encounter later kills a hero, the
+tombstone names the forger too.
+
+## How a round works
 
 | Piece | What it does |
 |---|---|
-| Rounds | A fixed list of 2–3 choices, one vote per address, closed after the round length (1 h by default). The most-voted choice is played; ties are broken by a die. |
-| Checks | Most choices roll 2d6 against a difficulty. Each carried item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
-| Lazy resolution | Nothing runs on a timer. The first vote or **Roll the dice** click after the deadline resolves the round. It resolves at most one round per call, so gas stays flat after any idle period. |
-| Death | At 0 HP the run is archived with its depth, rounds, cause, forger and hands, and a new hero is born. |
-| Omen | Per-day counters: unique hands and how many also played the day before. O(1) per action. |
-| Forge | Foe (12), depth band (3), reward (gold or 12 items), risk (3). One formula sets difficulty, damage and reward, so no card can break the game. |
+| Rounds | 2 or 3 choices, one vote per address, closed after the round length (1 hour by default). The choice with the most votes is played; a tie is broken by a die. |
+| Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
+| Resolution | Nothing runs on a timer. The first call after the deadline (a vote or **Roll the dice**) resolves the round. One call resolves at most one round, so gas stays flat after a long idle period. |
+| Death | At 0 HP the run is archived with its depth, rounds, cause, forger and players, and a new hero is born. |
+| Omen | Per-day counters of unique players and of returning players. Constant cost per action. |
+| Forge | 12 foes, 3 depth bands, a gold or item reward, 3 risk levels. One formula sets difficulty, damage and reward, so a forged card can't break the game. |
 
 ## Pages
 
-All rendered by the realm in gnoweb:
+The realm renders every page itself in gnoweb.
 
 | Path | Shows |
 |---|---|
-| `orgen` | The tavern: hero, omen, round, votes, last outcome |
-| `orgen:round/N` | One round: tally, roll, outcome, the hands that voted |
-| `orgen:verify/N` | The seed input, the seed, and a Python one-liner to recompute the dice |
-| `orgen:chronicle` | The story so far |
-| `orgen:fallen`, `orgen:fallen/N` | The Hall of the Fallen and one tombstone per hero |
-| `orgen:forge` | Today's forge vote, today's proposals, and the forge form |
-| `orgen:hand/<addr>` | A player's record and title |
+| `orgen` | The Lantern House: hero, omen, round, votes, last outcome |
+| `orgen:round/N` | One round: tally, roll, outcome, who voted |
+| `orgen:verify/N` | The seed input, the seed, and a Python command that recomputes the dice |
+| `orgen:chronicle` | Every round so far |
+| `orgen:fallen`, `orgen:fallen/N` | The Hall of the Fallen, and one tombstone per hero |
+| `orgen:forge` | Today's forge vote, today's proposals and the forge form |
+| `orgen:hand/<addr>` | One player's record and title |
 | `orgen:stats` | On-chain counters and omen history |
 | `orgen:how` | Rules and fairness |
 | `orgen:agent` | The brief for AI agents |
 
-## Fair by construction
+## Fairness
 
 - One vote per address per round. Only direct wallet calls count, so a
-  contract or script can neither multiply votes nor roll, peek and undo.
-- Every roll is reproducible from public inputs:
-  `sha256("orgen|run|round|counts|ballot digest|height")`, then one
-  `sha256` per die. Anyone can check it without Gno.
-- The keeper can change round length, pause, and add official encounters.
-  The keeper cannot vote twice, change votes or rolls, or edit the chronicle.
-- No money is at stake.
+  contract can't cast extra votes or roll, look at the result and revert.
+- Every roll comes from public inputs:
+  `sha256("orgen|run|round|counts|ballot digest|height")`, then one `sha256`
+  per die. You can check it with Python alone.
+- The keeper can change the round length, pause the game and add official
+  encounters. The keeper can't vote twice, change votes or rolls, or edit the
+  chronicle.
+- There is no money at stake.
 
-The full checklist is in [SECURITY.md](SECURITY.md).
+[SECURITY.md](SECURITY.md) has the full checklist.
 
 ## Architecture
 
@@ -77,11 +91,11 @@ gno.land/p/<addr>/roundvote/v0   one time-boxed vote, one ballot per address (no
 gno.land/r/<addr>/orgen          the game, its pages and read-only getters
 ```
 
-Other realms can read Orgen through value-returning getters:
+Other realms can read Orgen through getters that return copies:
 `CurrentHero()`, `CurrentRound()`, `GetRun(id)`, `GetHand(addr)` and
 `AgentBrief()`.
 
-### Use the packages
+### Using the packages
 
 ```go
 import (
@@ -96,21 +110,33 @@ _ = vote.Vote(voter, 2, now)
 _ = vote.Close(deadline, 0) // vote.Winner()
 ```
 
-## Bring your agent
+## AI agents
 
-An AI agent can play like anyone else. Read the brief with gnomcp
-(`gno_eval` on `AgentBrief()`, or `gno_render` on `orgen:agent`), decide, and
-call `Vote(roundNumber, choice)` from the agent's own testnet address. One
-address, one vote.
+An agent plays the same way a person does. It reads the brief with gnomcp
+(`gno_eval` on `AgentBrief()`, or `gno_render` on `orgen:agent`) and calls
+`Vote(roundNumber, choice)` from its own testnet address. It gets one vote,
+like everyone else.
 
-## Gas and storage (measured on gnodev)
+## Gas and fees (measured on Onyx)
 
-| Action | Gas used |
-|---|---|
-| `Vote` | ~13.0M |
-| `Forge` | ~10.6M |
-| Keeper setting | ~7.1M |
-| Deploy the realm | ~174M gas, 313 KB storage (~31.3 GNOT deposit) |
+| Action | Gas used | Storage deposit |
+|---|---|---|
+| `Vote` | 13M–16M | 0.2–1 GNOT (a player's first vote stores the most) |
+| `Advance` (rolls the dice) | ~18M | ~1 GNOT |
+| Keeper setting | ~11M | almost none |
+| Deploy the realm | ~143M | ~31 GNOT |
+
+A gas fee of 0.2 GNOT (`-gas-fee 200000ugnot`) was enough for every game call;
+0.05 GNOT was refused.
+
+## Design
+
+The realm draws its own art as SVG: parchment cards, ink lines with a slight
+wobble, a wax seal, a chalk tally board for the live vote, pip dice with a
+stamped verdict, and a tombstone for each fallen hero. The hand-drawn look
+takes its cue from rough.js, PaperCSS and RPG interface frames. No code or
+assets were copied from them. Each drawing is seeded from its content, so the
+same page always renders the same way.
 
 ## Run it locally
 
@@ -125,16 +151,16 @@ gnodev ./gno/p/dice ./gno/p/roundvote ./gno/r/orgen
 
 ```sh
 ADDR=g1yourAddress KEY=your-gnokey-key scripts/deploy.sh                 # Onyx testnet
-ADDR=g1yourAddress KEY=your-gnokey-key REALM=orgen_rc1 scripts/deploy.sh # dry run
+ADDR=g1yourAddress KEY=your-gnokey-key REALM=orgen_rc1 scripts/deploy.sh # test path
 ```
 
 The script swaps the development address for yours and deploys `dice`,
-`roundvote` and the realm in that order. On Onyx, new packages are enabled
-by an automatic check before the realm that imports them can be deployed.
-The script pauses so you can confirm.
+`roundvote` and the realm, in that order. On Onyx a new package has to pass
+an automatic check before a realm can import it, so the script pauses between
+steps until you confirm.
 
 ## Credits
 
 Built on Gno.land and its open-source packages: `p/nt/avl`, `p/nt/mux`,
-`p/nt/ownable`, `p/moul/txlink` and `r/sys/users` (Gno GPL). Fonts are the
-viewer's system fonts. All game text and art are original.
+`p/nt/ownable`, `p/moul/txlink` and `r/sys/users` (Gno GPL). Text uses the
+reader's system fonts. All game text and art in this repository are original.

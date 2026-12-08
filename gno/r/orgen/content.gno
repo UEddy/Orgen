@@ -158,12 +158,12 @@ func check(label string, k Kind, dice string, dc int, win Effect, winText string
 	return Choice{Label: label, Kind: k, Dice: dice, DC: dc, Win: win, WinText: winText, Lose: lose, LoseText: loseText}
 }
 
-// baseEncounters is the deck the tavern starts with.
+// baseEncounters is the deck the game starts with.
 func baseEncounters() []Encounter {
 	return []Encounter{
 		// ── Shallows ────────────────────────────────────────────────
 		{Title: "The Cellar Door", Band: BandShallow,
-			Text: "The tavern's cellar stairs go down further than any cellar should. A door blocks the way.",
+			Text: "The Lantern House's cellar stairs go down further than any cellar should. A door blocks the way.",
 			Choices: []Choice{
 				check("Kick it open", KindFight, "2d6", 7, Effect{Depth: 1, Gold: 2}, "The door gives. Beyond it: stairs, and a dropped purse.", Effect{HP: -2, Depth: 1}, "The door gives, and so does a shoulder."),
 				check("Pick the lock", KindSneak, "2d6", 8, Effect{Depth: 1, Gold: 4}, "Click. Someone hid their savings behind it.", Effect{HP: -1}, "A needle trap. Of course."),
@@ -262,7 +262,7 @@ func baseEncounters() []Encounter {
 			Choices: []Choice{
 				check("Steal a page", KindSneak, "2d6", 13, Effect{Gold: 12}, "Twelve gold, and no record it ever existed.", Effect{HP: -8}, "The dragon was only pretending to sleep."),
 				auto("Pay the toll (8 gold)", Effect{Gold: -8, Depth: 1}, "The dragon writes it down and waves the hero past."),
-				check("Challenge it", KindFight, "2d6", 14, Effect{Gold: 20, Depth: 1}, "The tavern will sing about this one.", Effect{HP: -10}, "The tavern will sing about this one, too."),
+				check("Challenge it", KindFight, "2d6", 14, Effect{Gold: 20, Depth: 1}, "The Lantern House will sing about this one.", Effect{HP: -10}, "The Lantern House will sing about this one, too."),
 			}},
 		{Title: "The Mirror Hero", Band: BandAbyss,
 			Text: "A mirror shows the hero, older and tired. The reflection steps out.",
@@ -274,7 +274,7 @@ func baseEncounters() []Encounter {
 		{Title: "The Last Lamp", Band: BandAbyss,
 			Text: "At the bottom of everything, an unlit lamp and a flask of oil.",
 			Choices: []Choice{
-				check("Light it", KindWits, "2d6", 10, Effect{HP: 8}, "Warm light. The hero remembers the tavern.", Effect{HP: -3}, "The oil was something else."),
+				check("Light it", KindWits, "2d6", 10, Effect{HP: 8}, "Warm light. The hero remembers the Lantern House.", Effect{HP: -3}, "The oil was something else."),
 				check("Drink the oil", KindLuck, "1d6", 4, Effect{HP: 4}, "It tastes like courage.", Effect{HP: -6}, "It tastes like oil."),
 				check("Press on in the dark", KindSneak, "2d6", 12, Effect{Depth: 2}, "Deeper than anyone has gone.", Effect{HP: -5, Depth: 1}, "Deeper, and bleeding."),
 			}},
