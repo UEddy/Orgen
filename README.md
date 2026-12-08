@@ -88,7 +88,7 @@ round under "They warned against it".
 
 | Piece | What it does |
 |---|---|
-| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 2-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
+| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 1-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
 | Instant roll | A round rolls as soon as every address that voted in the last 2 rounds has voted. A lone player's rounds roll on each vote. With two or more recent players, a new round stays open at least 15 seconds first, so a newcomer always has a moment to get a vote in; a set that completes sooner can be rolled with **Roll the dice** once that time is up. The very first round rolls on its first vote. With more than 50 recent voters, rounds go back to the clock, so the check never grows with the crowd. |
 | Prices | Some moves cost gold or an item and need no roll. If the House picks one the hero can't pay for, nothing happens and the round is spent. The page marks such moves before anyone votes. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
