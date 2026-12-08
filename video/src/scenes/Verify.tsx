@@ -9,7 +9,8 @@ const CMD =
 
 export const Verify: React.FC = () => {
   const frame = useCurrentFrame();
-  const typedEnd = 24 + Math.ceil((CMD.length / 90) * 30);
+  const typeStart = 70;
+  const typedEnd = typeStart + Math.ceil((CMD.length / 90) * 30);
   return (
     <Paper>
       <AbsoluteFill style={{ padding: "120px 120px", flexDirection: "row", alignItems: "center", gap: 70 }}>
@@ -23,7 +24,7 @@ export const Verify: React.FC = () => {
           <div style={rise(frame, 8, 20, 40)}>
             <Terminal title="any computer · no Gno needed">
               <span style={{ color: C.glow }}>$ </span>
-              <Typed text={CMD} start={24} cps={90} style={{ fontSize: 25 }} cursor />
+              <Typed text={CMD} start={typeStart} cps={90} style={{ fontSize: 25 }} cursor />
               {frame > typedEnd + 10 ? (
                 <div style={{ marginTop: 18, fontSize: 52, fontWeight: 600, color: C.chalk, ...rise(frame, typedEnd + 10, 10, 10) }}>[1, 5]</div>
               ) : null}
