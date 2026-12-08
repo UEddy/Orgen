@@ -12,7 +12,7 @@ export const Fallen: React.FC = () => {
         <TitleBlock
           label="Permadeath"
           title="Heroes die. The stone remembers who carried them."
-          sub="At 0 HP the run goes into the Hall of the Fallen with its depth, its rounds, what killed it, and every address that voted."
+          sub="At 0 HP the run goes into the Hall of the Fallen with what killed it, every address that voted, and the players who warned against the fatal move."
           width={760}
         />
         <div style={{ opacity: clampI(frame, [14, 40], [0, 1]), translate: `0px ${clampI(frame, [14, 60], [140, 0])}px` }}>

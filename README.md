@@ -9,8 +9,13 @@ you can recompute yourself, and the hero takes the result. When the hero dies,
 the run goes into the Hall of the Fallen with the address of every player who
 voted in it.
 
+Every round also rolls the moves the House didn't pick, with the same dice,
+so you can see whether the minority was right. Players who called it earn
+foresight, and the tombstone names everyone who warned against the move
+that killed the hero.
+
 Live on the Onyx testnet:
-[gno.land/r/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4/orgen](https://onyx.testnets.gno.land/r/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4/orgen)
+[gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen)
 
 | Main page | A resolved round | The Forge |
 |---|---|---|
@@ -21,10 +26,16 @@ Live on the Onyx testnet:
 1. Open the realm page. It shows the hero, today's omen, the current
    encounter and the votes so far.
 2. Click **Vote →** next to a choice. Adena opens with the transaction filled
-   in.
-3. Open **Chronicle**, pick a round, then **Check this roll yourself**. The
+   in. If you're the round's first voter, your vote starts its 5-minute clock.
+3. When the time is up, click **Roll the dice**. The page shows the outcome
+   and what the other moves would have done with the same throw.
+4. Open **Chronicle**, pick a round, then **Check this roll yourself**. The
    page gives a one-line Python command that reproduces the dice.
-4. Open **Hall of the Fallen** to read the tombstones.
+5. Open **Hall of the Fallen** to read the tombstones.
+
+A vote costs about 0.2 test GNOT in fees plus a storage deposit of up to
+1 test GNOT, most of it on your first vote. The
+[faucet](https://faucet.gno.land) gives test GNOT for free.
 
 ## The Omen
 
@@ -41,13 +52,26 @@ everyone votes on the day's proposals, and the winner goes into the deck with
 the forger's address on it. If that encounter later kills a hero, the
 tombstone names the forger too.
 
+## The roads not taken
+
+Every move in a round is checked against the same throw, not only the one
+the House picked. A 2d6 move gets the same two faces, a 1d6 move gets the
+first, and each adds its own item bonus and difficulty. The round page lists
+what every other move would have done, and the same Python command on the
+verify page checks them.
+
+When the House's move fails and yours would have worked, you called it: your
+player page counts it, and three calls make you a **Seer**. When a hero dies,
+the tombstone names everyone who voted for a different move in the fatal
+round under "They warned against it".
+
 ## How a round works
 
 | Piece | What it does |
 |---|---|
-| Rounds | 2 or 3 choices, one vote per address, closed after the round length (1 hour by default; the live game runs 5-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
+| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 5-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
-| Resolution | Nothing runs on a timer. The first call after the deadline (a vote or **Roll the dice**) resolves the round. One call resolves at most one round, so gas stays flat after a long idle period. |
+| Resolution | Nothing runs on a timer. The first call after the deadline resolves the round: **Roll the dice**, or a late vote. A late vote isn't counted, but the roll it triggered stands. One call resolves at most one round, so gas stays flat after a long idle period. |
 | Death | At 0 HP the run is archived with its depth, rounds, cause, forger and players, and a new hero is born. |
 | Omen | Per-day counters of unique players and of returning players. Constant cost per action. |
 | Forge | 12 foes, 3 depth bands, a gold or item reward, 3 risk levels. One formula sets difficulty, damage and reward, so a forged card can't break the game. |
@@ -59,10 +83,10 @@ The realm renders every page itself in gnoweb.
 | Path | Shows |
 |---|---|
 | `orgen` | The Lantern House: hero, omen, round, votes, last outcome |
-| `orgen:round/N` | One round: tally, roll, outcome, who voted |
+| `orgen:round/N` | One round: tally, roll, outcome, the roads not taken, and who voted and who called it |
 | `orgen:verify/N` | The seed input, the seed, and a Python command that recomputes the dice |
 | `orgen:chronicle` | Every round so far |
-| `orgen:fallen`, `orgen:fallen/N` | The Hall of the Fallen, and one tombstone per hero |
+| `orgen:fallen`, `orgen:fallen/N` | The Hall of the Fallen, and one tombstone per hero with the players who warned against the fatal move |
 | `orgen:forge` | Today's forge vote, today's proposals and the forge form |
 | `orgen:hand/<addr>` | One player's record and title |
 | `orgen:stats` | On-chain counters and omen history |
@@ -90,6 +114,12 @@ gno.land/p/<addr>/dice/v0        dice notation and verifiable rolls (no state)
 gno.land/p/<addr>/roundvote/v0   one time-boxed vote, one ballot per address (no state)
 gno.land/r/<addr>/orgen          the game, its pages and read-only getters
 ```
+
+On Onyx all three live under the keeper's address,
+`g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv`:
+[dice/v0](https://onyx.testnets.gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/dice/v0),
+[roundvote/v0](https://onyx.testnets.gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/roundvote/v0) and
+[orgen](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen).
 
 Other realms can read Orgen through getters that return copies:
 `CurrentHero()`, `CurrentRound()`, `GetRun(id)`, `GetHand(addr)` and
@@ -130,15 +160,15 @@ AGENT_KEY=my-agent-key scripts/agent.py    # and vote
 
 ```
 Round 1:
-  0 Play a hand: 2d6 vs 8, bonus +0, omen +0: 42%
-  1 Flip the table: 2d6 vs 7, bonus +0, omen +0: 58%
-  2 Sneak past: 2d6 vs 6, bonus +0, omen +0: 72%
-Pick: 2 Sneak past (best chance of success)
-  Vote[1, 2]: OK
+  0 Pay 3 gold: no roll
+  1 Fight the court: 2d6 vs 8, bonus +0, omen +0: 42%
+  2 Out-talk him: 2d6 vs 9, bonus +0, omen +0: 28%
+Pick: 1 Fight the court (best chance of success)
+  Vote[1, 1]: OK
 ```
 
 That run voted in round 1 of the live game from the agent's own address,
-[g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
+[g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
 
 ## Gas and fees (measured on Onyx)
 

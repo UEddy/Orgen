@@ -28,7 +28,7 @@ export const Outro: React.FC = () => {
             padding: "18px 34px",
           }}
         >
-          onyx.testnets.gno.land/r/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4/orgen
+          onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen
         </div>
         <div style={{ ...rise(frame, 56), marginTop: 34 }}>
           <Label color={C.inkSoft} style={{ fontSize: 24 }}>

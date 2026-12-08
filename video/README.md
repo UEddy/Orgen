@@ -1,6 +1,6 @@
 # Orgen demo video
 
-The demo video, made with [Remotion](https://www.remotion.dev). It runs 1:42 at 1920×1080 and 30 fps.
+The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2 minutes at 1920×1080 and 30 fps.
 
 Every scene uses real material from the live game on the Onyx testnet:
 - page screenshots;

@@ -34,9 +34,16 @@ The keeper is the deploying address, held in `p/nt/ownable`.
 ## Gas and storage are bounded
 
 - A vote is O(1): one tree insert and a counter.
-- Closing a round is O(choices), never O(voters).
+- Closing a round is O(choices) plus, only when the House's move failed, a
+  read of at most 200 ballots to credit the players who called it
+  (`maxCallers`). Test: `TestCallersWhoseRoadWouldHaveWorkedGetForesight`.
 - `catchUp` resolves at most one round and one forge day per call, however
-  long the game sat idle. Test: `TestCatchUpIsBounded`.
+  long the game sat idle. An empty round's clock doesn't start until its
+  first vote, so idle days never pile up rounds. Tests: `TestCatchUpIsBounded`,
+  `TestEmptyRoundWaitsForTheFirstVote`.
+- A vote that arrives after the deadline rolls the round and returns without
+  panicking, so the roll it triggered stands and can't be undone by a revert.
+  The late vote isn't counted. Test: `TestLateVoteRollsTheDiceAndTheRollStands`.
 - The forge accepts at most 20 proposals a day and one per address.
 - Every list page is paginated.
 
