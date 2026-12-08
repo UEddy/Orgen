@@ -164,7 +164,8 @@ func Advance(cur realm) {
 // The keeper can tune pacing and add content. The keeper cannot vote twice,
 // change votes or rolls, or rewrite the chronicle.
 
-// SetRoundLength sets how long future rounds last, in seconds (60 to 86400).
+// SetRoundLength sets how long rounds last, in seconds (60 to 86400). If
+// nobody has voted in the current round yet, it takes the new length now.
 // Judge mode uses short rounds so judges can watch rounds resolve.
 func SetRoundLength(cur realm, seconds int64) {
 	guardOwner(cur)
@@ -172,6 +173,14 @@ func SetRoundLength(cur realm, seconds int64) {
 		panic("orgen: round length must be between 60 and 86400 seconds")
 	}
 	roundLength = seconds
+	// An empty round takes the new length at once, so turning on judge mode
+	// does not leave everyone waiting out a long round. A round with votes
+	// keeps its deadline: nobody's vote is moved.
+	now := time.Now().Unix()
+	if round.Total() == 0 && round.Open(now) && round.Deadline() > now+seconds {
+		round = roundvote.MustNew(round.Choices(), now, now+seconds)
+		rounds.Set(pad(roundID), round)
+	}
 	chain.Emit("RoundLengthSet", "seconds", strconv.FormatInt(seconds, 10))
 }
 

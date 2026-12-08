@@ -50,7 +50,8 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	now := time.Now().Unix()
 	enc := mustEncounter(roundEnc)
 	var b strings.Builder
-	b.WriteString("# Orgen\n\n*One hero. Every hand on Gno.land. Nobody owns it.*\n\n")
+	b.WriteString("# Orgen\n\n")
+	b.WriteString(banner() + "\n\n")
 	b.WriteString(nav)
 	b.WriteString(heroCard(hero) + "\n\n")
 	b.WriteString(omenAlert())
@@ -61,6 +62,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 
 	open := round.Open(now)
 	counts := round.Counts()
+	b.WriteString(tallyBoard(enc, counts, roundID) + "\n\n")
 	b.WriteString("| | Choice | Check | Votes | |\n|---|---|---|---|---|\n")
 	for i, c := range enc.Choices {
 		action := "—"
@@ -68,7 +70,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 			action = "[**Vote →**](" + txlink.Realm(pkgPath).Call("Vote", "roundNumber", strconv.Itoa(roundID), "choice", strconv.Itoa(i)) + ")"
 		}
 		b.WriteString("| " + strconv.Itoa(i) + " | " + c.Label + " | " + checkText(c) + " | " +
-			bar(counts[i], round.Total()) + " | " + action + " |\n")
+			strconv.Itoa(counts[i]) + " | " + action + " |\n")
 	}
 	b.WriteString("\n")
 	if open {
@@ -543,17 +545,6 @@ func forgedBy(e *Encounter) string {
 		return ""
 	}
 	return " · forged by " + handLink(e.Forger)
-}
-
-func bar(n, total int) string {
-	if total == 0 || n == 0 {
-		return strconv.Itoa(n)
-	}
-	blocks := n * 10 / total
-	if blocks == 0 {
-		blocks = 1
-	}
-	return strings.Repeat("▰", blocks) + " " + strconv.Itoa(n)
 }
 
 func handLink(addr address) string {

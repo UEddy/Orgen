@@ -143,6 +143,8 @@ func TestOnlyKeeperAdministers(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "between 60 and 86400", func() { SetRoundLength(cross(cur), 59) })
 	SetRoundLength(cross(cur), 600)
 	uassert.Equal(t, int64(600), roundLength)
+	// Round 1 had no votes, so it now closes in 600 s, not an hour.
+	uassert.Equal(t, time.Now().Unix()+600, round.Deadline())
 	before := encounters.Size()
 	AddEncounter(cross(cur), 8, 1, 3, 2)
 	uassert.Equal(t, before+1, encounters.Size())

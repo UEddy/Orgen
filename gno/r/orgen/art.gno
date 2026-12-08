@@ -6,45 +6,54 @@ import (
 	"strings"
 )
 
-// Art is inline SVG rendered as data: images, which gnoweb allows. Look:
-// a night-blue card on a dot grid, an ember-to-violet border beam that
-// slowly turns, and parchment text. Every image has alt text.
+// Art: the tavern's own hand-kept board. Warm parchment cards with
+// hand-inked borders (a seeded wobble, drawn twice like a pen going over a
+// line), votes chalked as tally marks on a slate, pip dice, and a wax seal
+// for every verdict. Earthy dye colours, a serif for names, no glow and no
+// neon. Everything is inline SVG served as data: images, with alt text.
 
 const (
-	colBg      = "#0b1020"
-	colPanel   = "#111833"
-	colDot     = "#1e2a4a"
-	colText    = "#f3e9d2"
-	colMuted   = "#9aa4bf"
-	colEmber   = "#ff8a3d"
-	colGold    = "#f5c451"
-	colViolet  = "#8b5cf6"
-	colBlood   = "#ef4444"
-	colGood    = "#22c55e"
-	colEmpty   = "#26304d"
-	fontFamily = "ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif"
+	colPaper    = "#F4ECDD"
+	colPaperDim = "#E9DDC7"
+	colInk      = "#2A2420"
+	colInkSoft  = "#6E6259"
+	colMadder   = "#9E3B2C" // wax, wounds, failure
+	colBrass    = "#A9822B" // gold
+	colMoss     = "#3F6B48" // success
+	colWoad     = "#2F4F6B"
+	colPlum     = "#5E3F66"
+	colSlate    = "#2F3B36" // chalkboard
+	colChalk    = "#EDEAE0"
+	fontSerif   = "Iowan Old Style,Palatino Linotype,Palatino,Book Antiqua,Georgia,serif"
+	fontSans    = "ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif"
 )
 
-// palettes colour each hero's cloak; rolled at birth.
+// palettes are cloak dyes, rolled at birth: madder, woad, weld, moss, plum, umber.
 var palettes = []struct{ Cloak, Trim string }{
-	{"#7c3aed", "#c4b5fd"},
-	{"#ea580c", "#fdba74"},
-	{"#0891b2", "#67e8f9"},
-	{"#16a34a", "#86efac"},
-	{"#db2777", "#f9a8d4"},
-	{"#ca8a04", "#fde047"},
+	{"#9E3B2C", "#C7705E"},
+	{"#2F4F6B", "#5E7F9E"},
+	{"#A9822B", "#D1AE5A"},
+	{"#3F6B48", "#6E9672"},
+	{"#5E3F66", "#8C6B93"},
+	{"#6B4A2E", "#9A7653"},
 }
 
 type svgDoc struct {
 	w, h int
+	seed uint32
 	b    strings.Builder
 }
 
-func newSVG(w, h int) *svgDoc {
-	s := &svgDoc{w: w, h: h}
+// newSVG starts a drawing. key seeds the ink wobble, so the same card is
+// drawn the same way every time it is rendered.
+func newSVG(w, h int, key string) *svgDoc {
+	s := &svgDoc{w: w, h: h, seed: 2166136261}
+	for i := 0; i < len(key); i++ {
+		s.seed = (s.seed ^ uint32(key[i])) * 16777619
+	}
 	ws, hs := strconv.Itoa(w), strconv.Itoa(h)
 	s.b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="` + ws + `" height="` + hs +
-		`" viewBox="0 0 ` + ws + ` ` + hs + `" font-family="` + fontFamily + `">`)
+		`" viewBox="0 0 ` + ws + ` ` + hs + `" font-family="` + fontSerif + `">`)
 	return s
 }
 
@@ -54,111 +63,242 @@ func (s *svgDoc) add(parts ...string) {
 	}
 }
 
-// image returns markdown for the SVG as a data: image.
+// image closes the drawing and returns it as a markdown data: image.
 func (s *svgDoc) image(alt string) string {
 	s.b.WriteString("</svg>")
 	enc := base64.StdEncoding.EncodeToString([]byte(s.b.String()))
 	return "![" + mdAlt(alt) + "](data:image/svg+xml;base64," + enc + ")"
 }
 
-// frame draws the shared card: background, dot grid and turning border beam.
-func (s *svgDoc) frame(id string) {
-	w, h := strconv.Itoa(s.w), strconv.Itoa(s.h)
-	cx, cy := strconv.Itoa(s.w/2), strconv.Itoa(s.h/2)
-	s.add(`<defs>`,
-		`<pattern id="`+id+`d" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="`+colDot+`"/></pattern>`,
-		`<linearGradient id="`+id+`b" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="`+w+`" y2="`+h+`">`,
-		`<stop offset="0" stop-color="`+colEmber+`"/><stop offset=".5" stop-color="`+colViolet+`"/><stop offset="1" stop-color="`+colGold+`"/>`,
-		`<animateTransform attributeName="gradientTransform" type="rotate" from="0 `+cx+` `+cy+`" to="360 `+cx+` `+cy+`" dur="8s" repeatCount="indefinite"/>`,
-		`</linearGradient>`,
-		`<radialGradient id="`+id+`g"><stop offset="0" stop-color="`+colEmber+`" stop-opacity=".55"/><stop offset="1" stop-color="`+colEmber+`" stop-opacity="0"/></radialGradient>`,
-		`</defs>`,
-		`<rect x="1.5" y="1.5" width="`+strconv.Itoa(s.w-3)+`" height="`+strconv.Itoa(s.h-3)+`" rx="18" fill="`+colBg+`"/>`,
-		`<rect x="1.5" y="1.5" width="`+strconv.Itoa(s.w-3)+`" height="`+strconv.Itoa(s.h-3)+`" rx="18" fill="url(#`+id+`d)"/>`,
-		`<rect x="1.5" y="1.5" width="`+strconv.Itoa(s.w-3)+`" height="`+strconv.Itoa(s.h-3)+`" rx="18" fill="none" stroke="url(#`+id+`b)" stroke-width="3"/>`,
-	)
+// jit returns a deterministic jitter in tenths of a pixel, in [-max, max].
+func (s *svgDoc) jit(max int) int {
+	s.seed = s.seed*1664525 + 1013904223
+	return int(s.seed>>16)%(2*max+1) - max
 }
 
-func (s *svgDoc) text(x, y int, size int, fill, weight, str string) {
+// px formats tenths of a pixel as a decimal string.
+func px(tenths int) string {
+	sign := ""
+	if tenths < 0 {
+		sign = "-"
+		tenths = -tenths
+	}
+	return sign + strconv.Itoa(tenths/10) + "." + strconv.Itoa(tenths%10)
+}
+
+// inkLine draws a hand-inked line: a slightly bowed curve, gone over twice.
+func (s *svgDoc) inkLine(x1, y1, x2, y2 int, color string, width string) {
+	for pass := 0; pass < 2; pass++ {
+		ax, ay := x1*10+s.jit(12), y1*10+s.jit(12)
+		bx, by := x2*10+s.jit(12), y2*10+s.jit(12)
+		cx, cy := (ax+bx)/2+s.jit(18), (ay+by)/2+s.jit(18)
+		op := "1"
+		if pass == 1 {
+			op = ".55"
+		}
+		s.add(`<path d="M`, px(ax), ` `, px(ay), ` Q`, px(cx), ` `, px(cy), ` `, px(bx), ` `, px(by),
+			`" fill="none" stroke="`, color, `" stroke-width="`, width, `" stroke-linecap="round" opacity="`, op, `"/>`)
+	}
+}
+
+func (s *svgDoc) inkRect(x, y, w, h int, color, width string) {
+	s.inkLine(x, y, x+w, y, color, width)
+	s.inkLine(x+w, y, x+w, y+h, color, width)
+	s.inkLine(x+w, y+h, x, y+h, color, width)
+	s.inkLine(x, y+h, x, y, color, width)
+}
+
+// card draws the parchment, a hand-inked frame with an inner rule, and
+// small diamonds at the corners, like a printed tabletop card.
+func (s *svgDoc) card() {
+	w, h := s.w, s.h
+	s.add(`<rect x="3" y="3" width="`, strconv.Itoa(w-6), `" height="`, strconv.Itoa(h-6), `" rx="6" fill="`, colPaper, `"/>`)
+	s.inkRect(6, 6, w-12, h-12, colInk, "1.6")
+	s.add(`<rect x="12" y="12" width="`, strconv.Itoa(w-24), `" height="`, strconv.Itoa(h-24),
+		`" fill="none" stroke="`, colInkSoft, `" stroke-width=".6" opacity=".6"/>`)
+	for _, c := range [][2]int{{12, 12}, {w - 12, 12}, {12, h - 12}, {w - 12, h - 12}} {
+		s.add(`<path d="M`, strconv.Itoa(c[0]), ` `, strconv.Itoa(c[1]-4), ` l4 4 l-4 4 l-4 -4 z" fill="`, colMadder, `"/>`)
+	}
+}
+
+func (s *svgDoc) text(x, y, size int, fill, weight, str string) {
 	s.add(`<text x="`, strconv.Itoa(x), `" y="`, strconv.Itoa(y), `" font-size="`, strconv.Itoa(size),
 		`" fill="`, fill, `" font-weight="`, weight, `">`, xmlEsc(str), `</text>`)
 }
 
-func (s *svgDoc) centered(x, y int, size int, fill, weight, str string) {
+func (s *svgDoc) centered(x, y, size int, fill, weight, str string) {
 	s.add(`<text x="`, strconv.Itoa(x), `" y="`, strconv.Itoa(y), `" font-size="`, strconv.Itoa(size),
 		`" fill="`, fill, `" font-weight="`, weight, `" text-anchor="middle">`, xmlEsc(str), `</text>`)
 }
 
-// heroCard draws the portrait, HP pips, gold, depth gauge and items.
+// label is small spaced capitals in the sans face, for meta lines.
+func (s *svgDoc) label(x, y int, fill, str string) {
+	s.add(`<text x="`, strconv.Itoa(x), `" y="`, strconv.Itoa(y), `" font-size="10.5" letter-spacing="1.6" font-family="`,
+		fontSans, `" fill="`, fill, `" font-weight="600">`, xmlEsc(strings.ToUpper(str)), `</text>`)
+}
+
+// seal draws the Orgen mark: a wax seal stamped with a five-bar tally.
+func (s *svgDoc) seal(cx, cy, r int) {
+	var d strings.Builder
+	const lobes = 14
+	// An irregular wax blob: points around the circle, pushed in and out.
+	angles := []int{0, 26, 51, 77, 103, 129, 154, 180, 206, 231, 257, 283, 309, 334}
+	for i := 0; i < lobes; i++ {
+		rr := r*10 + s.jit(r*10/12)
+		x, y := polar(cx*10, cy*10, rr, angles[i])
+		if i == 0 {
+			d.WriteString("M" + px(x) + " " + px(y))
+		} else {
+			d.WriteString(" L" + px(x) + " " + px(y))
+		}
+	}
+	d.WriteString(" Z")
+	s.add(`<path d="`, d.String(), `" fill="`, colMadder, `" stroke="#7E2C20" stroke-width="1.2" stroke-linejoin="round"/>`)
+	s.add(`<circle cx="`, strconv.Itoa(cx), `" cy="`, strconv.Itoa(cy), `" r="`, strconv.Itoa(r*72/100),
+		`" fill="none" stroke="#C7705E" stroke-width="1.2" opacity=".8"/>`)
+	// Tally: four strokes and a slash.
+	u := r * 16 / 100
+	for i := 0; i < 4; i++ {
+		x := cx - 3*u/2 + i*u
+		s.add(`<line x1="`, strconv.Itoa(x), `" y1="`, strconv.Itoa(cy-2*u), `" x2="`, strconv.Itoa(x), `" y2="`, strconv.Itoa(cy+2*u),
+			`" stroke="`, colPaper, `" stroke-width="`, strconv.Itoa(max1(u/2)), `" stroke-linecap="round"/>`)
+	}
+	s.add(`<line x1="`, strconv.Itoa(cx-2*u-u/2), `" y1="`, strconv.Itoa(cy+u+u/2), `" x2="`, strconv.Itoa(cx+2*u+u/2), `" y2="`, strconv.Itoa(cy-u-u/2),
+		`" stroke="`, colPaper, `" stroke-width="`, strconv.Itoa(max1(u/2)), `" stroke-linecap="round"/>`)
+}
+
+// sin and cos of whole degrees, scaled by 1000, for the few angles we use.
+func polar(cx, cy, r, deg int) (int, int) {
+	return cx + r*cos1000(deg)/1000, cy + r*sin1000(deg)/1000
+}
+
+func sin1000(deg int) int { return cos1000(90 - deg) }
+
+func cos1000(deg int) int {
+	deg = ((deg % 360) + 360) % 360
+	sign := 1
+	if deg > 180 {
+		deg = 360 - deg
+	}
+	if deg > 90 {
+		deg = 180 - deg
+		sign = -1
+	}
+	// cos table in steps of 5 degrees, 0..90.
+	table := []int{1000, 996, 985, 966, 940, 906, 866, 819, 766, 707, 643, 574, 500, 423, 342, 259, 174, 87, 0}
+	i, f := deg/5, deg%5
+	v := table[i]
+	if f > 0 && i < len(table)-1 {
+		v += (table[i+1] - table[i]) * f / 5
+	}
+	return sign * v
+}
+
+func max1(n int) int {
+	if n < 1 {
+		return 1
+	}
+	return n
+}
+
+// ── Banner ───────────────────────────────────────────────────────────────
+
+// banner is the realm's masthead: the seal, the wordmark and the promise.
+func banner() string {
+	s := newSVG(720, 118, "orgen-banner")
+	s.card()
+	s.seal(70, 59, 34)
+	s.add(`<text x="122" y="66" font-size="40" letter-spacing="9" fill="`, colInk, `" font-weight="700">ORGEN</text>`)
+	s.inkLine(124, 78, 330, 78, colMadder, "1.4")
+	s.add(`<text x="124" y="97" font-size="15" font-style="italic" fill="`, colInkSoft, `">One hero. Every hand on Gno.land. Nobody owns it.</text>`)
+	s.label(560, 50, colInkSoft, "a tavern game")
+	s.label(560, 68, colInkSoft, "played on-chain")
+	s.label(560, 86, colMadder, "one vote per hand")
+	return s.image("Orgen: one hero, every hand on Gno.land, nobody owns it")
+}
+
+// ── Hero card ────────────────────────────────────────────────────────────
+
 func heroCard(h *heroState) string {
-	s := newSVG(640, 230)
-	s.frame("h")
+	s := newSVG(720, 250, "hero:"+h.Name)
+	s.card()
 	pal := palettes[h.Look%len(palettes)]
 	dead := h.HP <= 0
 
-	// Portrait: a hooded figure holding a lantern, with an ember glow.
-	s.add(`<circle cx="110" cy="118" r="88" fill="url(#hg)"/>`,
-		`<circle cx="110" cy="118" r="72" fill="`, colPanel, `" stroke="`, pal.Trim, `" stroke-opacity=".35"/>`,
-		`<path d="M70 190 Q74 120 110 98 Q146 120 150 190 Z" fill="`, pal.Cloak, `"/>`,
-		`<path d="M86 100 Q90 58 110 52 Q130 58 134 100 Q122 90 110 90 Q98 90 86 100 Z" fill="`, pal.Cloak, `" stroke="`, pal.Trim, `" stroke-width="2"/>`,
-		`<ellipse cx="110" cy="92" rx="17" ry="14" fill="#05070f"/>`,
-		`<circle cx="104" cy="92" r="2.2" fill="`, colGold, `"/><circle cx="116" cy="92" r="2.2" fill="`, colGold, `"/>`,
-		`<line x1="148" y1="140" x2="148" y2="158" stroke="`, colMuted, `" stroke-width="2"/>`,
-		`<rect x="140" y="158" width="16" height="20" rx="4" fill="`, colGold, `" opacity=".95"/>`,
-		`<circle cx="148" cy="168" r="14" fill="`, colGold, `" opacity=".25"><animate attributeName="opacity" values=".15;.4;.15" dur="2.4s" repeatCount="indefinite"/></circle>`,
+	// A doorway arch behind the hero, then the cloaked figure in ink.
+	s.add(`<path d="M52 222 V104 Q52 44 122 44 Q192 44 192 104 V222 Z" fill="`, colPaperDim, `"/>`)
+	s.inkLine(52, 222, 52, 104, colInkSoft, "1.2")
+	s.inkLine(192, 222, 192, 104, colInkSoft, "1.2")
+	s.add(`<path d="M52 104 Q52 44 122 44 Q192 44 192 104" fill="none" stroke="`, colInkSoft, `" stroke-width="1.2"/>`)
+	s.add(`<path d="M80 222 Q84 140 122 116 Q160 140 164 222 Z" fill="`, pal.Cloak, `" stroke="`, colInk, `" stroke-width="2" stroke-linejoin="round"/>`,
+		`<path d="M96 120 Q98 72 122 64 Q146 72 148 120 Q136 108 122 108 Q108 108 96 120 Z" fill="`, pal.Cloak, `" stroke="`, colInk, `" stroke-width="2" stroke-linejoin="round"/>`,
+		`<path d="M122 66 Q128 92 122 116" fill="none" stroke="`, pal.Trim, `" stroke-width="1.4"/>`,
+		`<ellipse cx="122" cy="104" rx="16" ry="12" fill="`, colInk, `"/>`,
+		`<circle cx="116" cy="104" r="2" fill="`, colPaper, `"/><circle cx="128" cy="104" r="2" fill="`, colPaper, `"/>`,
+		// Hatching on the cloak, woodcut style.
+		`<path d="M96 170 l10 -10 M100 186 l14 -14 M104 202 l18 -18 M140 202 l10 -10" stroke="`, colInk, `" stroke-width="1" opacity=".35"/>`,
+		// The lantern: brass frame and a small flame that breathes.
+		`<line x1="168" y1="150" x2="168" y2="166" stroke="`, colInk, `" stroke-width="1.6"/>`,
+		`<rect x="160" y="166" width="16" height="22" rx="3" fill="`, colPaper, `" stroke="`, colInk, `" stroke-width="1.6"/>`,
+		`<path d="M168 171 q4 6 0 12 q-4 -6 0 -12 z" fill="#D9822B"><animate attributeName="opacity" values="1;.6;1" dur="2.6s" repeatCount="indefinite"/></path>`,
 	)
 	if dead {
-		s.add(`<rect x="38" y="46" width="144" height="144" rx="72" fill="#000" opacity=".55"/>`)
+		s.add(`<path d="M52 222 V104 Q52 44 122 44 Q192 44 192 104 V222 Z" fill="`, colInk, `" opacity=".45"/>`)
 	}
 
-	// Name and run line.
-	s.text(228, 52, 24, colText, "700", h.Name)
-	s.text(228, 76, 13, colMuted, "500", "Run "+strconv.Itoa(h.Run)+" · "+strconv.Itoa(h.Rounds)+" rounds survived · "+bandNames[bandOf(h.Depth)])
+	// Name and meta line.
+	s.text(222, 66, 28, colInk, "700", h.Name)
+	s.label(224, 88, colInkSoft, "Run "+strconv.Itoa(h.Run)+"  ·  "+plural(h.Rounds, "round", "rounds")+" survived  ·  the "+bandNames[bandOf(h.Depth)])
 
-	// HP pips.
-	s.text(228, 106, 12, colMuted, "600", "HP "+strconv.Itoa(h.HP)+"/"+strconv.Itoa(MaxHP))
+	// Hit points as inked hearts.
+	s.label(224, 118, colInkSoft, "Hit points "+strconv.Itoa(h.HP)+" / "+strconv.Itoa(MaxHP))
 	for i := 0; i < MaxHP; i++ {
-		fill := colEmpty
+		x, y := 224+i*20, 126
+		fill := "none"
 		if i < h.HP {
-			fill = colBlood
-			if h.HP <= 5 {
-				fill = colEmber
-			}
+			fill = colMadder
 		}
-		s.add(`<rect x="`, strconv.Itoa(228+i*17), `" y="114" width="14" height="14" rx="3" fill="`, fill, `"/>`)
+		s.add(`<path transform="translate(`, strconv.Itoa(x), ` `, strconv.Itoa(y),
+			`)" d="M8 14 L1.6 7.6 A3.6 3.6 0 0 1 8 3.4 A3.6 3.6 0 0 1 14.4 7.6 Z" fill="`, fill,
+			`" stroke="`, colInk, `" stroke-width="1.1" stroke-linejoin="round"/>`)
 	}
 
 	// Gold and depth.
-	s.add(`<circle cx="236" cy="152" r="8" fill="`, colGold, `"/><circle cx="236" cy="152" r="4" fill="none" stroke="#a16207" stroke-width="1.5"/>`)
-	s.text(250, 157, 14, colText, "600", strconv.Itoa(h.Gold)+" gold")
-	s.add(`<path d="M352 144 l8 14 h-16 z" fill="`, colViolet, `"/>`)
-	s.text(366, 157, 14, colText, "600", "Depth "+strconv.Itoa(h.Depth))
+	s.add(`<circle cx="232" cy="168" r="8" fill="`, colBrass, `" stroke="`, colInk, `" stroke-width="1.2"/>`,
+		`<circle cx="232" cy="168" r="4" fill="none" stroke="`, colPaper, `" stroke-width="1"/>`)
+	s.text(246, 173, 15, colInk, "600", strconv.Itoa(h.Gold)+" gold")
+	s.add(`<path d="M352 176 h6 v-5 h6 v-5 h6 v-5 h6" fill="none" stroke="`, colInk, `" stroke-width="1.6"/>`)
+	s.text(386, 173, 15, colInk, "600", "Depth "+strconv.Itoa(h.Depth))
 
-	// Depth gauge on the right edge: three bands, a marker for the hero.
-	for b := 0; b < 3; b++ {
-		col := []string{"#1d4ed8", "#6d28d9", "#7f1d1d"}[b]
-		s.add(`<rect x="604" y="`, strconv.Itoa(28+b*58), `" width="12" height="56" rx="4" fill="`, col, `" opacity=".7"/>`)
-	}
-	my := 28 + clamp(h.Depth, 0, 11)*174/12
-	s.add(`<path d="M596 `, strconv.Itoa(my), ` l-10 -6 v12 z" fill="`, colGold, `"/>`)
-
-	// Items as chips.
-	x := 228
+	// Items as luggage tags, with a dot in the colour of their kind.
+	x := 224
 	for _, it := range h.Items {
 		name := items[it-1].Name
-		w := 14 + len(name)*7
-		if x+w > 590 {
+		w := 26 + len(name)*7
+		if x+w > 640 {
 			break
 		}
-		s.add(`<rect x="`, strconv.Itoa(x), `" y="176" width="`, strconv.Itoa(w), `" height="24" rx="12" fill="`, colPanel, `" stroke="`, kindColor(items[it-1].Kind), `"/>`)
-		s.text(x+7, 192, 12, colText, "500", name)
-		x += w + 6
+		s.inkRect(x, 192, w, 24, colInk, "1")
+		s.add(`<circle cx="`, strconv.Itoa(x+10), `" cy="204" r="3.5" fill="`, kindColor(items[it-1].Kind), `"/>`)
+		s.text(x+18, 208, 12, colInk, "500", name)
+		x += w + 8
 	}
 	if len(h.Items) == 0 {
-		s.text(228, 192, 12, colMuted, "500", "Empty-handed")
+		s.add(`<text x="224" y="208" font-size="13" font-style="italic" fill="`, colInkSoft, `">Empty-handed, for now.</text>`)
 	}
 
-	alt := h.Name + ", HP " + strconv.Itoa(h.HP) + " of " + strconv.Itoa(MaxHP) + ", " + strconv.Itoa(h.Gold) +
+	// The depth rope on the right: three bands, a knot for the hero.
+	s.inkLine(672, 34, 672, 216, colInk, "1.4")
+	for b := 0; b < 3; b++ {
+		y := 34 + b*61
+		s.inkLine(664, y, 680, y, colInk, "1.2")
+		s.add(`<text x="664" y="`, strconv.Itoa(y+36), `" font-size="9" font-family="`, fontSans, `" fill="`, colInkSoft,
+			`" transform="rotate(-90 664 `, strconv.Itoa(y+36), `)" letter-spacing="1">`, strings.ToUpper(bandNames[b]), `</text>`)
+	}
+	ky := 34 + clamp(h.Depth, 0, 11)*182/12
+	s.add(`<circle cx="672" cy="`, strconv.Itoa(ky), `" r="6" fill="`, colMadder, `" stroke="`, colInk, `" stroke-width="1.2"/>`)
+
+	alt := h.Name + ": " + strconv.Itoa(h.HP) + " of " + strconv.Itoa(MaxHP) + " hit points, " + strconv.Itoa(h.Gold) +
 		" gold, depth " + strconv.Itoa(h.Depth)
 	return s.image(alt)
 }
@@ -166,68 +306,147 @@ func heroCard(h *heroState) string {
 func kindColor(k Kind) string {
 	switch k {
 	case KindFight:
-		return colBlood
+		return colMadder
 	case KindSneak:
-		return "#38bdf8"
+		return colWoad
 	case KindWits:
-		return colViolet
+		return colPlum
 	}
-	return colMuted
+	return colInkSoft
 }
 
-// diceStrip draws the dice faces of a resolved round and the sum against DC.
+// ── Tally board ──────────────────────────────────────────────────────────
+
+// tallyBoard chalks tonight's votes on the tavern slate.
+func tallyBoard(enc *Encounter, counts []int, roundNo int) string {
+	rows := len(enc.Choices)
+	h := 64 + rows*40
+	s := newSVG(720, h, "tally:"+strconv.Itoa(roundNo))
+	s.add(`<rect x="3" y="3" width="714" height="`, strconv.Itoa(h-6), `" rx="8" fill="#6B4A2E"/>`,
+		`<rect x="13" y="13" width="694" height="`, strconv.Itoa(h-26), `" rx="4" fill="`, colSlate, `"/>`)
+	s.add(`<text x="34" y="44" font-size="15" font-style="italic" fill="`, colChalk, `" opacity=".85">Round `, strconv.Itoa(roundNo), ` · the hands so far</text>`)
+	for i, c := range enc.Choices {
+		y := 76 + i*40
+		s.add(`<text x="34" y="`, strconv.Itoa(y), `" font-size="17" fill="`, colChalk, `">`, strconv.Itoa(i), `  `, xmlEsc(c.Label), `</text>`)
+		n := counts[i]
+		shown := n
+		if shown > 25 {
+			shown = 25
+		}
+		x := 330
+		for g := 0; g < shown; g += 5 {
+			in := shown - g
+			if in > 5 {
+				in = 5
+			}
+			for k := 0; k < in && k < 4; k++ {
+				s.inkLine(x+k*7, y-17, x+k*7, y+3, colChalk, "2")
+			}
+			if in == 5 {
+				s.inkLine(x-4, y-1, x+26, y-14, colChalk, "2")
+			}
+			x += 44
+		}
+		if n > 25 {
+			s.text(x, y, 15, colChalk, "600", "+"+strconv.Itoa(n-25))
+			x += 36
+		}
+		if n == 0 {
+			s.add(`<text x="330" y="`, strconv.Itoa(y), `" font-size="14" font-style="italic" fill="`, colChalk, `" opacity=".5">no hands yet</text>`)
+		} else {
+			s.text(660, y, 17, colChalk, "700", strconv.Itoa(n))
+		}
+	}
+	parts := make([]string, len(enc.Choices))
+	for i, c := range enc.Choices {
+		parts[i] = c.Label + " " + strconv.Itoa(counts[i])
+	}
+	return s.image("Votes so far: " + strings.Join(parts, ", "))
+}
+
+// ── Dice ─────────────────────────────────────────────────────────────────
+
+var pipLayout = [][][2]int{
+	{},
+	{{0, 0}},
+	{{-1, -1}, {1, 1}},
+	{{-1, -1}, {0, 0}, {1, 1}},
+	{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}},
+	{{-1, -1}, {1, -1}, {0, 0}, {-1, 1}, {1, 1}},
+	{{-1, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {1, 1}},
+}
+
+// diceStrip draws the faces of a roll, the sum against the difficulty, and
+// a wax seal with the verdict.
 func diceStrip(e *Entry) string {
 	if e.Notation == "" {
 		return ""
 	}
-	n := len(e.Faces)
-	w := 40 + n*64 + 300
-	s := newSVG(w, 96)
-	s.frame("d")
-	edge := colGood
-	if !e.Success {
-		edge = colBlood
-	}
+	s := newSVG(720, 120, "dice:"+e.Seed)
+	s.card()
 	for i, f := range e.Faces {
-		x := 24 + i*64
-		s.add(`<rect x="`, strconv.Itoa(x), `" y="20" width="52" height="52" rx="10" fill="`, colText, `" stroke="`, edge, `" stroke-width="3"/>`)
-		s.text(x+(26-6*len(strconv.Itoa(f))), 56, 26, colBg, "800", strconv.Itoa(f))
+		x := 34 + i*76
+		s.add(`<rect x="`, strconv.Itoa(x), `" y="28" width="60" height="60" rx="10" fill="#FFFDF7"/>`)
+		s.inkRect(x, 28, 60, 60, colInk, "1.6")
+		if f >= 1 && f <= 6 {
+			for _, p := range pipLayout[f] {
+				s.add(`<circle cx="`, strconv.Itoa(x+30+p[0]*16), `" cy="`, strconv.Itoa(58+p[1]*16), `" r="5" fill="`, colInk, `"/>`)
+			}
+		} else {
+			s.centered(x+30, 68, 26, colInk, "700", strconv.Itoa(f))
+		}
 	}
-	x := 32 + n*64
-	line := "+" + strconv.Itoa(e.Bonus) + " items " + signed(e.Luck) + " omen = " + strconv.Itoa(e.Total)
-	s.text(x, 44, 15, colText, "600", line)
-	verdict := "≥ " + strconv.Itoa(e.DC) + " · SUCCESS"
+	x := 50 + len(e.Faces)*76
+	s.label(x, 46, colInkSoft, "dice "+strconv.Itoa(e.Total-e.Bonus-e.Luck)+"  ·  items "+signed(e.Bonus)+"  ·  omen "+signed(e.Luck))
+	s.text(x, 80, 30, colInk, "700", strconv.Itoa(e.Total))
+	s.text(x+12+len(strconv.Itoa(e.Total))*17, 80, 17, colInkSoft, "500", "against "+strconv.Itoa(e.DC))
+
+	// The verdict, stamped in wax.
+	col, word := colMoss, "SUCCESS"
 	if !e.Success {
-		verdict = "< " + strconv.Itoa(e.DC) + " · FAILURE"
+		col, word = colMadder, "FAILURE"
 	}
-	s.text(x, 68, 15, edge, "800", verdict)
-	alt := "Dice " + e.Notation + ": " + joinInts(e.Faces, ", ") + "; total " + strconv.Itoa(e.Total) +
-		" against " + strconv.Itoa(e.DC)
+	s.add(`<g transform="rotate(-8 610 60)">`,
+		`<rect x="548" y="38" width="124" height="44" rx="6" fill="none" stroke="`, col, `" stroke-width="3"/>`,
+		`<rect x="553" y="43" width="114" height="34" rx="4" fill="none" stroke="`, col, `" stroke-width="1"/>`,
+		`<text x="610" y="67" font-size="18" letter-spacing="3" text-anchor="middle" font-family="`, fontSans, `" font-weight="800" fill="`, col, `">`, word, `</text></g>`)
+	alt := "Dice " + e.Notation + " showed " + joinInts(e.Faces, " and ") + ", total " + strconv.Itoa(e.Total) +
+		" against " + strconv.Itoa(e.DC) + ": " + strings.ToLower(word)
 	return s.image(alt)
 }
 
-// epitaphCard draws a tombstone for a fallen hero.
+// ── Tombstone ────────────────────────────────────────────────────────────
+
 func epitaphCard(r *runState) string {
-	s := newSVG(420, 300)
-	s.frame("e")
+	s := newSVG(440, 320, "stone:"+strconv.Itoa(r.ID))
+	s.card()
 	pal := palettes[r.Look%len(palettes)]
-	s.add(`<path d="M110 270 V110 Q110 50 210 50 Q310 50 310 110 V270 Z" fill="#2a3150" stroke="`, pal.Trim, `" stroke-opacity=".6" stroke-width="2"/>`,
-		`<rect x="70" y="262" width="280" height="14" rx="4" fill="#1b2238"/>`,
-		`<circle cx="210" cy="60" r="40" fill="url(#eg)"/>`,
-	)
-	s.centered(210, 98, 15, colMuted, "700", "R.I.P.")
-	center := func(y, size int, fill, weight, str string) {
-		s.centered(210, y, size, fill, weight, str)
+	s.add(`<path d="M120 286 V128 Q120 58 220 58 Q320 58 320 128 V286 Z" fill="#DCD2C0"/>`)
+	s.inkLine(120, 286, 120, 128, colInk, "1.8")
+	s.inkLine(320, 286, 320, 128, colInk, "1.8")
+	s.add(`<path d="M120 128 Q120 58 220 58 Q320 58 320 128" fill="none" stroke="`, colInk, `" stroke-width="1.8"/>`)
+	s.inkLine(84, 288, 356, 288, colInk, "1.6")
+	// Grass at the foot, and a sprig in the hero's colours.
+	s.add(`<path d="M100 288 l4 -10 l3 10 M140 288 l3 -8 l3 8 M296 288 l4 -11 l3 11 M334 288 l3 -8 l3 8" fill="none" stroke="`, colMoss, `" stroke-width="1.4"/>`,
+		`<path d="M214 288 q-6 -20 6 -34 M220 254 q10 4 12 -6" fill="none" stroke="`, pal.Cloak, `" stroke-width="1.6"/>`,
+		`<circle cx="232" cy="247" r="4" fill="`, pal.Trim, `"/>`)
+	s.centered(220, 104, 13, colInkSoft, "700", "HERE LIES")
+	nameSize := 19
+	if len(r.Hero) > 18 {
+		nameSize = 16
 	}
-	center(130, 16, colText, "800", r.Hero)
-	center(156, 12, colMuted, "500", "Run "+strconv.Itoa(r.ID)+" · rounds "+strconv.Itoa(r.BornRound)+"–"+strconv.Itoa(r.DiedRound))
-	center(184, 13, colGold, "700", "Depth "+strconv.Itoa(r.MaxDepth)+" · "+strconv.Itoa(r.Rounds)+" rounds")
-	center(206, 13, colText, "600", strconv.Itoa(r.voters.Size())+" hands played")
-	center(232, 12, colEmber, "600", "Undone by "+r.Cause)
+	s.centered(220, 134, nameSize, colInk, "700", r.Hero)
+	s.inkLine(170, 146, 270, 146, colMadder, "1.2")
+	s.centered(220, 170, 13, colInk, "500", "Depth "+strconv.Itoa(r.MaxDepth)+"  ·  "+plural(r.Rounds, "round", "rounds"))
+	s.centered(220, 192, 13, colInk, "500", "Carried by "+plural(r.voters.Size(), "hand", "hands"))
+	s.add(`<text x="220" y="220" font-size="13" font-style="italic" text-anchor="middle" fill="`, colMadder, `">undone by `, xmlEsc(r.Cause), `</text>`)
+	s.seal(372, 70, 22)
 	alt := "Tombstone of " + r.Hero + ": depth " + strconv.Itoa(r.MaxDepth) + ", " + strconv.Itoa(r.Rounds) +
-		" rounds, undone by " + r.Cause
+		" rounds, carried by " + strconv.Itoa(r.voters.Size()) + " hands, undone by " + r.Cause
 	return s.image(alt)
 }
+
+// ── Helpers ──────────────────────────────────────────────────────────────
 
 func xmlEsc(s string) string {
 	r := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
