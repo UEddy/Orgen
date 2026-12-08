@@ -10,9 +10,12 @@ the run goes into the Hall of the Fallen with the address of every player who
 voted in it.
 
 A round doesn't have to wait for its clock. Once everyone who voted in the
-last round has voted again, the vote that completes the set rolls the dice
-in the same transaction. A small group can play round after round without
-waiting.
+last three rounds has voted again, the vote that completes the set rolls the
+dice in the same transaction. A small group can play round after round
+without waiting.
+
+When a hero dies, the next one starts with the newest item the fallen hero
+carried, so every run inherits something from the last.
 
 Every round also rolls the moves the House didn't pick, with the same dice,
 so you can see whether the minority was right. Players who called it earn
@@ -28,11 +31,11 @@ Live on the Onyx testnet:
 
 ## Try it in two minutes
 
-1. Open the realm page. It shows the hero, today's omen, the current
-   encounter and the votes so far.
+1. Open the realm page. It shows the hero, the current encounter and, for
+   each move, its odds right now and what it wins or loses.
 2. Click **Vote →** next to a choice. Adena opens with the transaction filled
-   in. If you're alone, or everyone from the last round has now voted, your
-   vote rolls the dice at once. Otherwise it starts the round's clock, and
+   in. If you're alone, or everyone from the last three rounds has now
+   voted, your vote rolls the dice at once. Otherwise it starts the round's clock, and
    the page shows who it is waiting for.
 3. Reload the page. It shows the outcome and what the other moves would have
    done with the same throw. If the clock ran out first, click
@@ -73,7 +76,8 @@ first, and each adds its own item bonus and difficulty. The round page lists
 what every other move would have done, and the same Python command on the
 verify page checks them.
 
-When the House's move fails and yours would have worked, you called it: your
+When the House's move fails and yours would have worked, you called it (a
+move with no roll counts if the hero could pay for it): your
 player page counts it, and three calls make you a **Seer**. When a hero dies,
 the tombstone names everyone who voted for a different move in the fatal
 round under "They warned against it".
@@ -83,10 +87,11 @@ round under "They warned against it".
 | Piece | What it does |
 |---|---|
 | Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 2-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
-| Instant roll | A round rolls as soon as every address from the last round has voted. The very first round rolls on its first vote. After a round with more than 50 voters, rounds go back to the clock, so the check never grows with the crowd. |
+| Instant roll | A round rolls as soon as every address that voted in the last 3 rounds has voted. A new round stays open at least 15 seconds first, so a newcomer always has a moment to get a vote in; a set that completes sooner can be rolled with **Roll the dice** once that time is up. The very first round rolls on its first vote. With more than 50 recent voters, rounds go back to the clock, so the check never grows with the crowd. |
+| Prices | Some moves cost gold or an item and need no roll. If the House picks one the hero can't pay for, nothing happens and the round is spent. The page marks such moves before anyone votes. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
 | Resolution | Nothing runs on a timer. A round resolves on the vote that completes it, or on the first call after the deadline: **Roll the dice**, or a late vote. A late vote isn't counted, but the roll it triggered stands. One call resolves at most one round, so gas stays flat after a long idle period. |
-| Death | At 0 HP the run is archived with its depth, rounds, cause, forger and players, and a new hero is born. |
+| Death | At 0 HP the run is archived with its depth, rounds, cause, forger and players, and a new hero is born carrying the fallen hero's newest item. |
 | Omen | Per-day counters of unique players and of returning players. Constant cost per action. |
 | Forge | 12 foes, 3 depth bands, a gold or item reward, 3 risk levels. One formula sets difficulty, damage and reward, so a forged card can't break the game. Forged cards wait in a line per depth band and are met in order. |
 
@@ -96,12 +101,12 @@ The realm renders every page itself in gnoweb.
 
 | Path | Shows |
 |---|---|
-| `orgen` | The Lantern House: hero, omen, round, votes, last outcome |
+| `orgen` | The Lantern House: hero, omen, the round with each move's odds and stakes, votes, last outcome |
 | `orgen:round/N` | One round: tally, roll, outcome, the roads not taken, who voted and who called it, and a link to share it |
 | `orgen:verify/N` | The ballots, the seed input, the seed, and Python commands that rebuild the ballot digest and the dice |
 | `orgen:chronicle` | Every round so far |
 | `orgen:fallen`, `orgen:fallen/N` | The Hall of the Fallen, and one tombstone per hero with the players who warned against the fatal move |
-| `orgen:forge` | The forge form, the cards waiting at each depth and the cards already met |
+| `orgen:forge` | The cards waiting at each depth, the cards already met, the numbers a forged card gets, and the forge form |
 | `orgen:hand/<addr>` | One player's record and title |
 | `orgen:stats` | On-chain counters and omen history |
 | `orgen:how` | Rules and fairness |

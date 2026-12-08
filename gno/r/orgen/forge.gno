@@ -9,9 +9,9 @@ import (
 )
 
 // The Forge: any hand may forge one encounter a day, built only from fixed
-// parts. It joins the deck at once and goes to the front of the line: the
-// next round in its band is the forged encounter, with its forger's name on
-// it. If it kills the hero, the forger is named on the tombstone.
+// parts. It joins the deck at once and waits in its band's line. Forged
+// cards come up before the deck, oldest first, with the forger's name on
+// them. If it kills the hero, the forger is named on the tombstone.
 
 // Proposal is one forged encounter and what became of it.
 type Proposal struct {
@@ -36,7 +36,7 @@ var (
 
 // Forge builds an encounter from parts: foe (0-11), band (0 shallows,
 // 1 deeps, 2 abyss), reward (0 gold, 1-12 an item) and risk (0 low,
-// 1 medium, 2 high). It joins the deck and waits at the front of its
+// 1 medium, 2 high). It joins the deck and waits at the back of its
 // band's line. One per hand per day, 20 per day in all.
 func Forge(cur realm, foe, band, reward, risk int) {
 	caller := guardPlayer(cur)

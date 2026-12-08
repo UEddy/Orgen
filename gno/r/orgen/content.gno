@@ -205,6 +205,63 @@ func baseEncounters() []Encounter {
 				check("Haul up the bucket", KindFight, "2d6", 7, Effect{Item: itemOakShield}, "In the bucket: a shield. Who puts a shield in a bucket?", Effect{HP: -1}, "Rope burn."),
 			}},
 
+		{Title: "The Sleeping Guard", Band: BandShallow,
+			Text: "A guard snores on a stool. A ring of keys hangs from his belt.",
+			Choices: []Choice{
+				check("Lift the keys", KindSneak, "2d6", 8, Effect{Depth: 1, Item: itemLockpicks}, "The keys open a side door. A set of picks hangs beside it.", Effect{HP: -2}, "He wakes up grumpy, and armed."),
+				check("Tiptoe past", KindLuck, "1d6", 3, Effect{Depth: 1}, "He doesn't stir.", Effect{HP: -1, Depth: 1}, "He throws a boot without opening his eyes."),
+				auto("Wake him with 2 gold", Effect{Gold: -2, Depth: 1}, "He pockets the coins and points the way down."),
+			}},
+		{Title: "The Toad Oracle", Band: BandShallow,
+			Text: "A fat toad on a lily pad offers fortunes. A sign says: two gold, no refunds.",
+			Choices: []Choice{
+				auto("Pay 2 gold for a fortune", Effect{Gold: -2, HP: 3}, "Your future holds soup. The hero feels oddly better."),
+				check("Ask for one free", KindWits, "2d6", 8, Effect{Item: itemSagesCharm}, "The toad admires the nerve and coughs up a charm.", Effect{Gold: -1}, "The toad takes a coin anyway. Nobody saw how."),
+				check("Kiss it", KindLuck, "1d6", 5, Effect{Gold: 6}, "No prince. A ring falls out of its mouth, though.", Effect{HP: -2}, "Warts. At once."),
+			}},
+		{Title: "The Crumbling Stair", Band: BandShallow,
+			Text: "The stairs fall away one step at a time, starting from the top.",
+			Choices: []Choice{
+				check("Jump for the landing", KindSneak, "2d6", 7, Effect{Depth: 2}, "A clean landing, two floors down.", Effect{HP: -3, Depth: 1}, "A landing. Not a clean one."),
+				check("Brace the wall", KindFight, "2d6", 8, Effect{Depth: 1, Gold: 2}, "The wall holds. Coins shake loose from a crack.", Effect{HP: -2}, "The wall had other plans."),
+				auto("Wait for the dust", Effect{HP: 1}, "The dust settles. So does the hero, for a short rest."),
+			}},
+		{Title: "The Lost Apprentice", Band: BandShallow,
+			Text: "A wizard's apprentice sits on a crate, lost and trying hard not to cry.",
+			Choices: []Choice{
+				auto("Walk them home", Effect{Depth: -1, Item: itemLantern}, "Up a floor to the stairs. They insist the hero keep their lantern."),
+				check("Ask for a spell", KindWits, "2d6", 8, Effect{HP: 3}, "A healing charm, only slightly singed.", Effect{HP: -2}, "It was a fire spell. They only know the one."),
+				auto("Point the way and go", Effect{Depth: 1}, "The hero walks on. It doesn't feel good."),
+			}},
+		{Title: "The Tavern Ghost", Band: BandShallow,
+			Text: "A ghost in an apron hovers over a full mug. It asks the hero to finish its last drink.",
+			Choices: []Choice{
+				check("Drink it", KindLuck, "1d6", 4, Effect{HP: 3}, "Ghost ale. Cold, and somehow kind.", Effect{HP: -2}, "Ghost ale has gone off for a hundred years."),
+				check("Ask where it hid its tips", KindWits, "2d6", 7, Effect{Gold: 3, Depth: 1}, "Under the third step down. The ghost laughs and fades.", Effect{HP: -1}, "It hid them in a rat's nest. The rats remember."),
+				check("Arm-wrestle it", KindFight, "2d6", 8, Effect{Item: itemWarHorn}, "Somehow the hero wins. The ghost hands over its old horn.", Effect{HP: -2}, "Ghosts don't tire."),
+			}},
+		{Title: "Bats!", Band: BandShallow,
+			Text: "The ceiling moves. The ceiling is bats.",
+			Choices: []Choice{
+				check("Run for it", KindSneak, "2d6", 6, Effect{Depth: 1}, "Under the cloud and through the far arch.", Effect{HP: -2, Depth: 1}, "Through the arch, with company."),
+				check("Swing the torch", KindFight, "2d6", 7, Effect{Depth: 1, Gold: 1}, "The cloud parts. Someone dropped a coin in the panic.", Effect{HP: -2}, "The bats are not impressed by the torch."),
+				auto("Lie flat and wait", Effect{HP: -1}, "It takes an hour. Some bats are rude."),
+			}},
+		{Title: "The Pedlar's Cart", Band: BandShallow,
+			Text: "A cart, a sleeping donkey and a sign: HONEST PRICES. The pedlar is nowhere to be seen.",
+			Choices: []Choice{
+				auto("Buy the boots (3 gold)", Effect{Gold: -3, Item: itemSoftBoots}, "The hero leaves three coins on the seat. The donkey watches."),
+				check("Haggle with the donkey", KindWits, "2d6", 9, Effect{Item: itemSmokePouch}, "The donkey drives a fair bargain: a smoke pouch, free.", Effect{Gold: -1}, "The donkey drives a hard bargain."),
+				auto("Leave it be", Effect{Depth: 1}, "Honest prices deserve an honest customer. Another day."),
+			}},
+		{Title: "The Puddle That Isn't", Band: BandShallow,
+			Text: "A puddle in the floor reflects a ceiling that isn't this one.",
+			Choices: []Choice{
+				check("Step in", KindLuck, "1d6", 4, Effect{Depth: 2}, "The hero falls through and lands two floors down, dry.", Effect{HP: -2, Depth: 1}, "Through, and down, and onto a rock."),
+				check("Fish in it", KindWits, "2d6", 7, Effect{Gold: 4}, "A purse comes up on the line, from wherever that is.", Effect{HP: -1}, "Something fished back."),
+				auto("Step over it", Effect{Depth: 1}, "Some doors are better left closed."),
+			}},
+
 		// ── Deeps ───────────────────────────────────────────────────
 		{Title: "The Bridge of Teeth", Band: BandDeep,
 			Text: "A bridge made of jaws spans a chasm. They are not quite closed.",
@@ -242,6 +299,21 @@ func baseEncounters() []Encounter {
 				auto("Back away", Effect{Depth: -1, HP: 1}, "Up a floor to rest and think it over."),
 			}},
 
+		{Title: "The Toll Golem", Band: BandDeep,
+			Text: "A stone golem fills the corridor. A slot in its chest is the size of a coin.",
+			Choices: []Choice{
+				auto("Pay 5 gold", Effect{Gold: -5, Depth: 1}, "Clunk, clunk, clunk, clunk, clunk. It steps aside."),
+				check("Topple it", KindFight, "2d6", 10, Effect{Gold: 4, Depth: 1}, "It falls and spills everything anyone ever paid.", Effect{HP: -5}, "It falls. On the hero."),
+				check("Ask its maker's name", KindWits, "2d6", 9, Effect{Depth: 1, Item: itemLockpicks}, "It has waited centuries to be asked. It gives a gift.", Effect{HP: -3}, "It doesn't remember, and is upset about it."),
+			}},
+		{Title: "The Fungal Feast", Band: BandDeep,
+			Text: "A table laid for twelve, all of it mushrooms. The chairs have grown into the floor.",
+			Choices: []Choice{
+				check("Eat", KindLuck, "1d6", 4, Effect{HP: 5}, "A feast. The hero eats for twelve.", Effect{HP: -4}, "The twelfth guest was the meal."),
+				check("Pocket the silver", KindSneak, "2d6", 9, Effect{Gold: 5}, "Real silver under the moss.", Effect{HP: -3}, "The chairs stand up."),
+				auto("Walk on, hungry", Effect{Depth: 1, HP: -1}, "Down a floor, stomach growling."),
+			}},
+
 		// ── Abyss ───────────────────────────────────────────────────
 		{Title: "The Hungry Door", Band: BandAbyss,
 			Text: "A door with a mouth. \"Feed me something you love,\" it says.",
@@ -277,6 +349,13 @@ func baseEncounters() []Encounter {
 				check("Light it", KindWits, "2d6", 10, Effect{HP: 8}, "Warm light. The hero remembers the Lantern House.", Effect{HP: -3}, "The oil was something else."),
 				check("Drink the oil", KindLuck, "1d6", 4, Effect{HP: 4}, "It tastes like courage.", Effect{HP: -6}, "It tastes like oil."),
 				check("Press on in the dark", KindSneak, "2d6", 12, Effect{Depth: 2}, "Deeper than anyone has gone.", Effect{HP: -5, Depth: 1}, "Deeper, and bleeding."),
+			}},
+		{Title: "The Ferryman", Band: BandAbyss,
+			Text: "A black river and a boat. The ferryman holds out a hand and says nothing.",
+			Choices: []Choice{
+				auto("Pay 6 gold", Effect{Gold: -6, Depth: 2}, "He rows without a word. The far shore is two floors down."),
+				check("Swim", KindSneak, "2d6", 12, Effect{Depth: 2}, "The current is cold, but it goes the right way.", Effect{HP: -6}, "The river keeps what it can."),
+				check("Ask him about the road", KindWits, "2d6", 11, Effect{HP: 4, Depth: 1}, "He speaks at last, and his words are a rest.", Effect{HP: -5}, "He answers. Nobody should hear that answer."),
 			}},
 	}
 }

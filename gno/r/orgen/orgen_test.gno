@@ -41,7 +41,7 @@ func reset() {
 	encSeq = 0
 	bandDeck = [][]int{{}, {}, {}}
 	hands = avl.NewTree()
-	totalVotes, deepestDepth, forgedMet, forgeProposals, roundsWithVotes = 0, 0, 0, 0, 0
+	totalVotes, deepestDepth, forgedMet, forgeProposals = 0, 0, 0, 0
 	deepestHero = ""
 	dayHands, dayReturning, prevDayHands, omen = 0, 0, 0, 0
 	omenDays = avl.NewTree()
@@ -49,8 +49,9 @@ func reset() {
 	forgedToday, forgeDay = 0, 0
 	waiting = [][]*Proposal{{}, {}, {}}
 	forgeLog = avl.NewTree()
-	lastVoters = avl.NewTree()
+	recentVoters = avl.NewTree()
 	quorumIn = 0
+	recentEnc = nil
 	setup(time.Now().Unix())
 	// Most tests play rounds that run on their clock; the instant-roll
 	// tests turn the quorum back on with expectQuorum.
@@ -58,15 +59,20 @@ func reset() {
 }
 
 // expectQuorum makes the given hands the last round's voters, so the
-// current round rolls as soon as all of them have voted.
+// current round rolls as soon as all of them have voted. It also moves the
+// round's opening back past the grace period.
 func expectQuorum(addrs ...address) {
 	quorumOff = false
 	quorumIn = 0
-	lastVoters = avl.NewTree()
+	recentVoters = avl.NewTree()
 	for _, a := range addrs {
-		lastVoters.Set(a.String(), true)
+		recentVoters.Set(a.String(), roundID-1)
 	}
+	roundOpened = time.Now().Unix() - QuorumGrace
 }
+
+// afterGrace moves time past the current round's grace period.
+func afterGrace() { testing.SkipHeights(QuorumGrace/5 + 1) }
 
 // force replaces the current round's encounter with the one titled title.
 func force(t *testing.T, title string) *Encounter {
@@ -107,7 +113,7 @@ func TestOneVotePerAddress(cur realm, t *testing.T) {
 func TestVoteRejectsStaleRoundAndBadChoice(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
-	uassert.AbortsWithMessage(t, cur, "orgen: round 7 is closed; the current round is 1", func() {
+	uassert.AbortsWithMessage(t, cur, "orgen: round 7 hasn't opened yet; the current round is 1", func() {
 		Vote(cross(cur), 7, 0)
 	})
 	uassert.AbortsContains(t, cur, "orgen: choice must be between 0 and", func() {
@@ -234,7 +240,7 @@ func TestLateVoteRollsTheDiceAndTheRollStands(cur realm, t *testing.T) {
 	uassert.Equal(t, 1, getEntry(1).Hands)
 
 	// A vote for a round that closed earlier changes nothing and is refused.
-	uassert.AbortsWithMessage(t, cur, "orgen: round 1 is closed; the current round is 2", func() {
+	uassert.AbortsWithMessage(t, cur, "orgen: round 1 has already rolled; reload the page and vote in round 2", func() {
 		Vote(cross(cur), 1, 0)
 	})
 	// With the current round number the vote counts.
@@ -255,6 +261,7 @@ func TestFirstVoteOnAFreshGameRollsAtOnce(cur realm, t *testing.T) {
 	uassert.False(t, clockStarted())
 
 	// Playing alone, every vote rolls at once: alice is the whole quorum.
+	afterGrace()
 	Vote(cross(cur), 2, 0)
 	uassert.Equal(t, 2, chronicle.Size())
 	uassert.Equal(t, 3, roundID)
@@ -283,8 +290,118 @@ func TestQuorumRollsTheRoundEarly(cur realm, t *testing.T) {
 	uassert.Equal(t, 0, e.Choice)
 
 	// The three of them are the next round's quorum.
-	uassert.Equal(t, 3, lastVoters.Size())
+	uassert.Equal(t, 3, recentVoters.Size())
 	uassert.Equal(t, 0, quorumIn)
+}
+
+func TestANewRoundGivesNewcomersAMoment(cur realm, t *testing.T) {
+	reset()
+	expectQuorum(alice)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Vote(cross(cur), 1, 0) // rolls round 1; round 2 opens now
+	uassert.Equal(t, 2, roundID)
+
+	// Alice is fast: her vote completes the quorum inside the grace period,
+	// so the round stays open for a newcomer.
+	Vote(cross(cur), 2, 0)
+	uassert.Equal(t, 2, roundID)
+	uassert.True(t, strings.Contains(Render(""), "Everyone is in"))
+	Advance(cross(cur)) // still inside the grace period: nothing happens
+	uassert.Equal(t, 2, roundID)
+
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Vote(cross(cur), 2, 1)
+	uassert.Equal(t, 2, roundID)
+
+	// Once the grace period is over, anyone can roll it.
+	afterGrace()
+	Advance(cross(cur))
+	uassert.Equal(t, 3, roundID)
+	uassert.Equal(t, 2, getEntry(2).Hands)
+}
+
+func TestTheQuorumWaitsForHandsFromTheLastThreeRounds(cur realm, t *testing.T) {
+	reset()
+	expectQuorum()
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Vote(cross(cur), 1, 0) // round 1: bob alone rolls it
+	// Rounds 2 to 4: only alice plays. Bob voted in one of the last three
+	// rounds, so each round waits for him and runs on its clock.
+	for n := 2; n <= 4; n++ {
+		afterGrace()
+		testing.SetRealm(testing.NewUserRealm(alice))
+		Vote(cross(cur), n, 0)
+		uassert.Equal(t, n, roundID)
+		testing.SkipHeights(blocksPerHour + 1)
+		Advance(cross(cur))
+	}
+	// Bob hasn't voted in the last three rounds, so round 5 no longer
+	// waits for him: alice's vote rolls it at once.
+	afterGrace()
+	uassert.False(t, recentVoters.Has(bob.String()))
+	Vote(cross(cur), 5, 0)
+	uassert.Equal(t, 6, roundID)
+	uassert.True(t, getEntry(5).Early)
+}
+
+func TestAPriceTheHeroCantPayDoesNothing(cur realm, t *testing.T) {
+	reset()
+	force(t, "The Rat King's Toll")
+	hero.Gold = 2
+	depth := hero.Depth
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.True(t, strings.Contains(Render(""), "can't pay"))
+	uassert.True(t, strings.Contains(AgentBrief(), "cant_pay"))
+	Vote(cross(cur), 1, 0) // Pay 3 gold
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Vote(cross(cur), 1, 1) // Fight: bob calls it if the fight would have worked
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Vote(cross(cur), 1, 0)
+	testing.SkipHeights(blocksPerHour + 1)
+	Advance(cross(cur))
+
+	e := getEntry(1)
+	uassert.False(t, e.Success)
+	uassert.True(t, strings.Contains(e.Outcome, "Nothing happens"))
+	uassert.Equal(t, 2, hero.Gold)
+	uassert.Equal(t, depth, hero.Depth)
+	uassert.True(t, e.Roads()[0].Short)
+	if e.Roads()[1].Success {
+		uassert.Equal(t, 1, getHand(bob).CalledIt)
+	}
+
+	// With the gold, the same price works.
+	hero.Gold = 3
+	uassert.True(t, canPay(mustEncounter(e.Encounter).Choices[0], hero.Gold, 0))
+}
+
+func TestChancesAreExact(t *testing.T) {
+	uassert.Equal(t, 58, chancePercent("2d6", 0, 7))
+	uassert.Equal(t, 72, chancePercent("2d6", 1, 7))
+	uassert.Equal(t, 50, chancePercent("1d6", 0, 4))
+	uassert.Equal(t, 100, chancePercent("2d6", 0, 2))
+	uassert.Equal(t, 0, chancePercent("2d6", 0, 13))
+}
+
+func TestTheDrawSkipsRecentCards(cur realm, t *testing.T) {
+	reset()
+	expectQuorum()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	seen := []int{roundEnc}
+	for n := 1; n <= 12; n++ {
+		hero.HP = MaxHP // keep the hero alive and in the Shallows
+		hero.Depth = 0
+		afterGrace()
+		Vote(cross(cur), n, 0)
+		seen = append(seen, roundEnc)
+	}
+	for i := 1; i < len(seen); i++ {
+		for j := i - recentEncMax; j < i; j++ {
+			if j >= 0 && seen[j] == seen[i] {
+				t.Errorf("encounter %d came back after %d rounds", seen[i], i-j)
+			}
+		}
+	}
 }
 
 func TestBigRoundsFallBackToTheClock(cur realm, t *testing.T) {
@@ -298,7 +415,7 @@ func TestBigRoundsFallBackToTheClock(cur realm, t *testing.T) {
 	}
 	rememberVoters()
 	uassert.True(t, quorumOff)
-	uassert.Equal(t, 0, lastVoters.Size())
+	uassert.Equal(t, 0, recentVoters.Size())
 	uassert.False(t, quorumMet())
 	uassert.True(t, strings.Contains(quorumText(), "when the clock runs out"))
 }
@@ -349,6 +466,7 @@ func TestDeathArchivesTheRunAndANewHeroRises(cur realm, t *testing.T) {
 	reset()
 	first := hero.Name
 	hero.HP = 2
+	hero.Items = []int{itemOakShield, itemEmberAxe}
 	force(t, "The Mirror Hero")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Vote(cross(cur), 1, 2) // Look away: -2 HP, no roll
@@ -365,6 +483,11 @@ func TestDeathArchivesTheRunAndANewHeroRises(cur realm, t *testing.T) {
 	uassert.Equal(t, 2, runID)
 	uassert.Equal(t, MaxHP, hero.HP)
 	uassert.Equal(t, e.NextHero, hero.Name)
+	// The newest item goes to the next hero.
+	uassert.Equal(t, 1, len(hero.Items))
+	uassert.Equal(t, itemEmberAxe, hero.Items[0])
+	uassert.Equal(t, first, hero.HeirOf)
+	uassert.True(t, strings.Contains(Render(""), "carries the Ember Axe, left by"))
 
 	r := getRun(1)
 	uassert.False(t, r.Alive)
@@ -376,6 +499,7 @@ func TestDeathArchivesTheRunAndANewHeroRises(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(stone, "They warned against it:"))
 	uassert.True(t, strings.Contains(stone, "hand/"+carol.String()+") ("))
 	uassert.True(t, strings.Contains(stone, "# Here lies "+first))
+	uassert.True(t, strings.Contains(stone, "They left the Ember Axe to the next hero."))
 	uassert.True(t, strings.Contains(stone, "hand/"+alice.String()))
 	uassert.True(t, strings.Contains(Render("fallen"), first))
 	uassert.True(t, strings.Contains(Render(""), "has fallen"))
@@ -454,8 +578,11 @@ func TestCallersWhoseRoadWouldHaveWorkedGetForesight(cur realm, t *testing.T) {
 	uassert.Equal(t, 1, getHand(alice).CalledIt)
 	uassert.Equal(t, 0, getHand(bob).CalledIt)
 
-	// A road with no roll is not foresight: it always "works".
+	// A road with no roll counts when the hero could have paid for it, and
+	// not when the hero couldn't.
 	roads = []Road{{Success: true}, {Checked: true, Total: 5, DC: 8}}
+	uassert.Equal(t, 1, creditCallers(1, roads))
+	roads = []Road{{Short: true}, {Checked: true, Total: 5, DC: 8}}
 	uassert.Equal(t, 0, creditCallers(1, roads))
 
 	getHand(alice).CalledIt = 3

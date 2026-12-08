@@ -109,18 +109,21 @@ def decide(text):
     luck = int(head.group(3))
     choices = []
     pattern = (r'choice (\d+): "([^"]*)" kind=(\w+) check=(\S+)(?: dc=(\d+) bonus=([+-]\d+))?'
-               r'(?: win=(\S+))?(?: lose=(\S+))?')
+               r'( cant_pay)?(?: win=(\S+))?(?: lose=(\S+))?')
     for m in re.finditer(pattern, text):
         idx, label, check = int(m.group(1)), m.group(2), m.group(4)
-        win, lose = effect(m.group(7)), effect(m.group(8))
-        if check == "none":
+        win, lose = effect(m.group(8)), effect(m.group(9))
+        if m.group(7):
+            p = 0.0
+            odds = "can't pay: nothing happens"
+        elif check == "none":
             p = 1.0
             odds = "no roll"
         else:
             p = chance(check, int(m.group(5)), int(m.group(6)) + luck)
             odds = f"{check} vs {m.group(5)}, bonus {m.group(6)}, omen {luck:+d}: {p:.0%}"
         ev = p * value(win, hp) + (1 - p) * value(lose, hp)
-        why = f"{odds}; win {m.group(7) or '?'}" + (f", lose {m.group(8)}" if check != "none" else "") + f"; value {ev:+.1f}"
+        why = f"{odds}; win {m.group(8) or '?'}" + (f", lose {m.group(9)}" if check != "none" else "") + f"; value {ev:+.1f}"
         choices.append({"idx": idx, "label": label, "p": p, "ev": ev, "why": why})
     pick = max(choices, key=lambda c: (c["ev"], c["p"]))
     odds = "no roll needed" if pick["p"] >= 1 else f"{pick['p']:.0%} to succeed"

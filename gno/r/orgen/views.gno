@@ -153,7 +153,10 @@ func AgentBrief() string {
 	enc := mustEncounter(roundEnc)
 	for _, c := range rv.Choices {
 		b.WriteString("choice " + strconv.Itoa(c.Index) + ": \"" + c.Label + "\" kind=" + c.Kind)
-		if c.Dice == "" {
+		if c.Dice == "" && !canPay(enc.Choices[c.Index], hero.Gold, len(hero.Items)) {
+			b.WriteString(" check=none cant_pay win=nothing votes=" + strconv.Itoa(c.Votes) + "\n")
+			continue
+		} else if c.Dice == "" {
 			b.WriteString(" check=none")
 		} else {
 			b.WriteString(" check=" + c.Dice + " dc=" + strconv.Itoa(c.DC) + " bonus=" + signed(c.Bonus))

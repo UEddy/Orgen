@@ -37,11 +37,16 @@ The keeper is the deploying address, held in `p/nt/ownable`.
 - Closing a round is O(choices) plus, only when the House's move failed, a
   read of at most 200 ballots to credit the players who called it
   (`maxCallers`). Test: `TestCallersWhoseRoadWouldHaveWorkedGetForesight`.
-- The instant roll checks one counter against the size of last round's
-  voter set. That set is copied from at most 51 ballots (`QuorumCap` + 1).
-  After a round with more than 50 voters the set is dropped and rounds go
-  back to the clock. Tests: `TestQuorumRollsTheRoundEarly`,
+- The instant roll checks one counter against the size of the recent voter
+  set: every address that voted in the last 3 rounds (`QuorumRounds`). Each
+  round adds at most 51 ballots (`QuorumCap` + 1) and drops addresses older
+  than 3 rounds, so the set never holds more than about 150. With more than
+  50 recent voters, rounds go back to the clock. Tests:
+  `TestQuorumRollsTheRoundEarly`, `TestTheQuorumWaitsForHandsFromTheLastThreeRounds`,
   `TestBigRoundsFallBackToTheClock`.
+- A new round can't roll early for its first 15 seconds (`QuorumGrace`), so
+  a fast regular can't close every round before a newcomer's vote lands.
+  Test: `TestANewRoundGivesNewcomersAMoment`.
 - `catchUp` resolves at most one round per call, however
   long the game sat idle. An empty round's clock doesn't start until its
   first vote, so idle days never pile up rounds. Tests: `TestCatchUpIsBounded`,
@@ -51,6 +56,8 @@ The keeper is the deploying address, held in `p/nt/ownable`.
   The late vote isn't counted. Test: `TestLateVoteRollsTheDiceAndTheRollStands`.
 - The forge accepts at most 20 encounters a day and one per address. Drawing
   the next forged card pops the front of one band's line.
+- A move with a price checks the hero's gold or items first. If the hero
+  can't pay, nothing happens. Test: `TestAPriceTheHeroCantPayDoesNothing`.
 - A round stores its seed input and three packed item bonuses, not the
   results of the roads not taken. Those are rebuilt from the seed when a
   page is rendered.

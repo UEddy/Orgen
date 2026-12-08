@@ -20,7 +20,8 @@ type heroState struct {
 	Run       int
 	BornRound int
 	Rounds    int
-	Look      int // portrait palette, rolled at birth
+	Look      int    // portrait palette, rolled at birth
+	HeirOf    string // the fallen hero who left this one an item, if any
 }
 
 type runState struct {
@@ -36,6 +37,7 @@ type runState struct {
 	Cause       string // title of the encounter that killed the hero
 	CauseText   string
 	CauseForger address
+	Heirloom    int // the item this hero left to the next one, 0 if none
 	DiedAt      int64
 	voters      *avl.Tree // address -> votes cast in this run
 }
@@ -51,44 +53,47 @@ type handState struct {
 	LastDay    int64
 	FirstDay   int64
 	Forged     int
-	ForgeMet   int // forged encounters of this hand that the hero has met
+	ForgeMet   int   // forged encounters of this hand that the hero has met
 	LastForge  int64 // day of last forge, +1 so zero means never
-	CalledIt   int // rounds where this hand's road would have worked and the House's failed
+	CalledIt   int   // rounds where this hand's road would have worked and the House's failed
+	LateRound  int   // the last round this hand voted in too late, 0 if none
 }
 
 // Entry is one line of the chronicle: everything needed to retell and
 // re-check a round.
 type Entry struct {
-	Round     int
-	Run       int
-	Encounter int
-	Choice    int // the House's choice, 0-based
-	Counts    []int
-	Hands     int
-	SeedInput string
-	Seed      string // hex of sha256(SeedInput)
-	TieFace   int    // 0 if no tie
-	TieSides  int
-	Notation  string
-	Faces     []int
-	Bonus     int // from items
-	Luck      int // from the omen
-	Total     int
-	DC        int
-	Success   bool
-	Outcome   string
-	HP        int
-	Gold      int
-	Depth     int
-	Gained    int // item number gained, 0 if none
-	Lost      int // item number lost, 0 if none
-	Died      bool
-	Time      int64
-	Height    int64
-	NextHero  string // set when a new hero was born this round
-	Bonuses   int    // item bonus per kind when rolled: fight + 4×sneak + 16×wits
-	CalledIt  int    // hands whose road would have worked when the House's failed
-	Early     bool   // rolled before the clock ran out, because the quorum voted
+	Round       int
+	Run         int
+	Encounter   int
+	Choice      int // the House's choice, 0-based
+	Counts      []int
+	Hands       int
+	SeedInput   string
+	Seed        string // hex of sha256(SeedInput)
+	TieFace     int    // 0 if no tie
+	TieSides    int
+	Notation    string
+	Faces       []int
+	Bonus       int // from items
+	Luck        int // from the omen
+	Total       int
+	DC          int
+	Success     bool
+	Outcome     string
+	HP          int
+	Gold        int
+	Depth       int
+	Gained      int // item number gained, 0 if none
+	Lost        int // item number lost, 0 if none
+	Died        bool
+	Time        int64
+	Height      int64
+	NextHero    string // set when a new hero was born this round
+	Bonuses     int    // item bonus per kind when rolled: fight + 4×sneak + 16×wits
+	CalledIt    int    // hands whose road would have worked when the House's failed
+	Early       bool   // rolled before the clock ran out, because the quorum voted
+	GoldBefore  int    // the hero's gold when the dice rolled
+	ItemsBefore int    // how many items the hero carried when the dice rolled
 }
 
 // Road is what one choice would have done with this round's dice. Every
@@ -96,7 +101,8 @@ type Entry struct {
 // verifiable as the one taken. Roads are not stored: Entry.Roads rebuilds
 // them from the seed, which keeps each round's storage small.
 type Road struct {
-	Checked bool // false: the choice needs no roll and always works
+	Checked bool // false: the choice needs no roll and works if the hero can pay
+	Short   bool // the hero couldn't pay for this choice: nothing happens
 	Faces   []int
 	Total   int
 	DC      int
@@ -162,12 +168,12 @@ func resolve(now int64) {
 		pick = e.TieFace - 1
 	}
 	mustClose(now, pick)
-	roundsWithVotes++
 	e.Choice = round.Winner()
 	ch := enc.Choices[e.Choice]
 	e.Bonuses = packBonuses()
 	e.Luck = omen
-	roads := roadsFor(enc, dice.Sub(seed, "check"), e.Bonuses, e.Luck)
+	e.GoldBefore, e.ItemsBefore = hero.Gold, len(hero.Items)
+	roads := roadsFor(enc, dice.Sub(seed, "check"), e.Bonuses, e.Luck, e.GoldBefore, e.ItemsBefore)
 	road := roads[e.Choice]
 	e.Success = road.Success
 	if road.Checked {
@@ -177,12 +183,14 @@ func resolve(now int64) {
 		e.Bonus = itemBonus(ch.Kind)
 		e.Total = road.Total
 		e.DC = ch.DC
-		if !e.Success {
-			e.CalledIt = creditCallers(e.Choice, roads)
-		}
+	}
+	if !e.Success {
+		e.CalledIt = creditCallers(e.Choice, roads)
 	}
 	eff, text := ch.Win, ch.WinText
-	if !e.Success {
+	if road.Short {
+		eff, text = Effect{}, shortText(ch, e.GoldBefore)
+	} else if !e.Success {
 		eff, text = ch.Lose, ch.LoseText
 	}
 	e.Gained, e.Lost = applyEffect(eff)
@@ -226,7 +234,15 @@ func resolve(now int64) {
 			"rounds", strconv.Itoa(r.Rounds),
 			"hands", strconv.Itoa(r.voters.Size()),
 		)
+		// The fallen hero's newest item goes to the next one.
+		if n := len(hero.Items); n > 0 {
+			r.Heirloom = hero.Items[n-1]
+		}
 		birth(dice.Sub(seed, "birth"), roundID+1)
+		if r.Heirloom > 0 {
+			hero.Items = []int{r.Heirloom}
+			hero.HeirOf = r.Hero
+		}
 		e.NextHero = hero.Name
 	}
 
@@ -235,12 +251,14 @@ func resolve(now int64) {
 }
 
 // roadsFor checks every choice of enc against the same throw, with the
-// item bonuses (packed as in Entry.Bonuses) and the omen of the moment.
-func roadsFor(enc *Encounter, check []byte, bonuses, luck int) []Road {
+// item bonuses (packed as in Entry.Bonuses), the omen, and the gold and
+// item count the hero had at the time.
+func roadsFor(enc *Encounter, check []byte, bonuses, luck, gold, kit int) []Road {
 	roads := make([]Road, len(enc.Choices))
 	for i, c := range enc.Choices {
 		if c.Dice == "" {
-			roads[i] = Road{Success: true}
+			short := !canPay(c, gold, kit)
+			roads[i] = Road{Success: !short, Short: short}
 			continue
 		}
 		res, err := dice.Roll(check, c.Dice)
@@ -255,7 +273,56 @@ func roadsFor(enc *Encounter, check []byte, bonuses, luck int) []Road {
 
 // Roads rebuilds what every choice would have done in this round.
 func (e *Entry) Roads() []Road {
-	return roadsFor(mustEncounter(e.Encounter), dice.Sub(dice.Seed(e.SeedInput), "check"), e.Bonuses, e.Luck)
+	return roadsFor(mustEncounter(e.Encounter), dice.Sub(dice.Seed(e.SeedInput), "check"),
+		e.Bonuses, e.Luck, e.GoldBefore, e.ItemsBefore)
+}
+
+// chancePercent is the chance, in whole percent, that notation plus mod
+// reaches dc. It counts every face combination, so it is exact.
+func chancePercent(notation string, mod, dc int) int {
+	spec, err := dice.Parse(notation)
+	if err != nil || spec.Count > 4 || spec.Sides > 20 {
+		return 0
+	}
+	ways := []int{1} // ways[s] = combinations summing to s
+	for d := 0; d < spec.Count; d++ {
+		next := make([]int, len(ways)+spec.Sides)
+		for s, w := range ways {
+			for f := 1; f <= spec.Sides; f++ {
+				next[s+f] += w
+			}
+		}
+		ways = next
+	}
+	hit, all := 0, 0
+	for s, w := range ways {
+		all += w
+		if s+spec.Modifier+mod >= dc {
+			hit += w
+		}
+	}
+	return (hit*100 + all/2) / all
+}
+
+// canPay reports whether a no-roll choice's price is covered: its gold
+// cost, or an item to give up.
+func canPay(c Choice, gold, kit int) bool {
+	if c.Dice != "" {
+		return true
+	}
+	if c.Win.Gold < 0 && gold < -c.Win.Gold {
+		return false
+	}
+	return !c.Win.LoseItem || kit > 0
+}
+
+// shortText tells what happens when the House picks a price the hero
+// can't pay.
+func shortText(c Choice, gold int) string {
+	if c.Win.Gold < 0 && gold < -c.Win.Gold {
+		return "The hero has " + strconv.Itoa(gold) + " gold, not " + strconv.Itoa(-c.Win.Gold) + ". Nothing happens."
+	}
+	return "The hero has nothing to give. Nothing happens."
 }
 
 // packBonuses stores the hero's item bonus for each kind in one int.
@@ -276,13 +343,12 @@ func unpackBonus(packed int, k Kind) int {
 }
 
 // creditCallers gives a point of foresight to every hand that voted for a
-// checked road that would have worked, in a round where the House's choice
-// failed. It reads at most maxCallers ballots, so gas stays bounded.
+// road that would have worked, in a round where the House's choice failed. It reads at most maxCallers ballots, so gas stays bounded.
 func creditCallers(taken int, roads []Road) int {
 	n := 0
 	for _, bl := range round.Ballots(0, maxCallers) {
 		r := roads[bl.Choice]
-		if bl.Choice == taken || !r.Checked || !r.Success {
+		if bl.Choice == taken || !r.Success {
 			continue
 		}
 		if h := getHand(bl.Voter); h != nil {
@@ -306,30 +372,49 @@ func mustClose(now int64, pick int) {
 	}
 }
 
-// quorumMet reports whether the current round can roll before its clock
-// runs out: every hand that voted in the last round has voted in this one.
-// The very first round rolls at its first vote. After a round bigger than
-// QuorumCap, rounds wait for their clock.
+// quorumMet reports whether every hand that voted in the last
+// QuorumRounds rounds has voted in this one. The very first round has
+// nobody to wait for. With more than QuorumCap recent hands, rounds wait
+// for their clock.
 func quorumMet() bool {
 	if quorumOff || round.Total() == 0 {
 		return false
 	}
-	return quorumIn >= lastVoters.Size()
+	return quorumIn >= recentVoters.Size()
 }
 
-// rememberVoters makes the current round's voters the next round's quorum.
-// It reads at most QuorumCap+1 ballots, so its gas is bounded.
+// quorumReady reports whether the current round can roll before its clock
+// runs out: its quorum has voted and it has been open for QuorumGrace.
+func quorumReady(now int64) bool {
+	return quorumMet() && now >= roundOpened+QuorumGrace
+}
+
+// rememberVoters adds the closing round's voters to the quorum and drops
+// hands that haven't voted in the last QuorumRounds rounds. It reads at
+// most QuorumCap+1 ballots and the tree holds at most QuorumRounds rounds
+// of them, so its gas is bounded.
 func rememberVoters() {
-	lastVoters = avl.NewTree()
 	quorumIn = 0
 	bs := round.Ballots(0, QuorumCap+1)
-	quorumOff = len(bs) > QuorumCap
-	if quorumOff {
+	if len(bs) > QuorumCap {
+		recentVoters = avl.NewTree()
+		quorumOff = true
 		return
 	}
 	for _, b := range bs {
-		lastVoters.Set(b.Voter.String(), true)
+		recentVoters.Set(b.Voter.String(), roundID)
 	}
+	var stale []string
+	recentVoters.Iterate("", "", func(k string, v any) bool {
+		if v.(int) <= roundID-QuorumRounds {
+			stale = append(stale, k)
+		}
+		return false
+	})
+	for _, k := range stale {
+		recentVoters.Remove(k)
+	}
+	quorumOff = recentVoters.Size() > QuorumCap
 }
 
 // birth rolls a new hero and starts a new run.
@@ -370,11 +455,18 @@ func openRound(now int64, seed []byte) {
 			deck = bandDeck[BandShallow]
 		}
 		i := dice.Die(dice.Sub(seed, "draw"), 0, len(deck)) - 1
-		if deck[i] == roundEnc && len(deck) > 1 {
-			i = (i + 1) % len(deck) // never the same encounter twice in a row
+		// Skip the last few encounters, so the same card doesn't come
+		// straight back.
+		for k := 0; k < len(deck) && seenLately(deck[i]); k++ {
+			i = (i + 1) % len(deck)
 		}
 		roundEnc = deck[i]
 	}
+	recentEnc = append(recentEnc, roundEnc)
+	if len(recentEnc) > recentEncMax {
+		recentEnc = recentEnc[1:]
+	}
+	roundOpened = now
 	enc := mustEncounter(roundEnc)
 	// The clock starts at the first vote (see startClock), so an empty round
 	// waits for players instead of expiring unseen.
@@ -384,6 +476,18 @@ func openRound(now int64, seed []byte) {
 	}
 	round = r
 	rounds.Set(pad(roundID), r)
+}
+
+// recentEncMax is how many past encounters the draw skips.
+const recentEncMax = 3
+
+func seenLately(id int) bool {
+	for _, x := range recentEnc {
+		if x == id {
+			return true
+		}
+	}
+	return false
 }
 
 // startClock gives an empty round its real deadline, from now. Called just

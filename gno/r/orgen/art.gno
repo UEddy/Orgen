@@ -447,7 +447,7 @@ func epitaphCard(r *runState) string {
 	s.add(`<text x="220" y="220" font-size="13" font-style="italic" text-anchor="middle" fill="`, colMadder, `">undone by `, xmlEsc(r.Cause), `</text>`)
 	s.lanternMark(372, 70, 28)
 	alt := "Tombstone of " + r.Hero + ": depth " + strconv.Itoa(r.MaxDepth) + ", " + strconv.Itoa(r.Rounds) +
-		" rounds, carried by " + strconv.Itoa(r.voters.Size()) + " hands, undone by " + r.Cause
+		" rounds, carried by " + plural(r.voters.Size(), "hand", "hands") + ", undone by " + r.Cause
 	return s.image(alt)
 }
 

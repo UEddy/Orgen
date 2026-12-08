@@ -2,13 +2,13 @@
 
 The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2 minutes 20 seconds at 1920×1080 and 30 fps. The vote and roll scenes are screen recordings of the live realm on Onyx, signed in the Adena wallet. The narration is `public/voiceover.mp3`, and `NARRATION` in `src/scenes/index.ts` turns it on or off.
 
-Every scene uses real material from the live game on the Onyx testnet:
+Most scenes use real material from the live game on the Onyx testnet:
 - page screenshots;
 - round 1's roll ([1 5], 6 against 6);
 - the exact verify command and what it prints;
 - the agent's real output.
 
-The tombstone comes from the realm's own drawing code with sample numbers, because no hero has died on the live game yet.
+The tombstone, omen and forge scenes use the realm's own drawing code with example data, and the video labels them as examples.
 
 ```sh
 npm i

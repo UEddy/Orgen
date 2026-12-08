@@ -48,6 +48,12 @@ const (
 	// QuorumCap is the largest round whose voters the next round waits
 	// for. After a bigger round, the next one runs on its clock alone.
 	QuorumCap = 50
+	// QuorumRounds is how many past rounds the quorum looks back over: a
+	// hand that voted in any of them is waited for.
+	QuorumRounds = 3
+	// QuorumGrace is how long a new round stays open before it can roll
+	// early, so a newcomer always has a moment to get a vote in.
+	QuorumGrace = int64(15)
 	// idleWindow is how long an empty round stays open. The real clock
 	// starts at the first vote.
 	idleWindow = int64(100 * 365 * 86400)
@@ -79,12 +85,14 @@ var (
 	roundEnc int             // encounter id
 	rounds   = avl.NewTree() // pad(roundID) -> *roundvote.Round, kept so past ballots stay readable
 
-	// The quorum: the hands that voted in the last round. Once all of them
-	// have voted in this one, the round rolls at once instead of waiting
-	// for its clock.
-	lastVoters = avl.NewTree() // address -> true
-	quorumIn   int             // how many of lastVoters have voted this round
-	quorumOff  bool            // the last round was bigger than QuorumCap
+	// The quorum: the hands that voted in the last QuorumRounds rounds.
+	// Once all of them have voted in this one, the round rolls at once
+	// instead of waiting for its clock.
+	recentVoters = avl.NewTree() // address -> last round it voted in (int)
+	quorumIn     int             // how many of recentVoters have voted this round
+	quorumOff    bool            // too many recent hands: rounds use the clock
+	roundOpened  int64           // when the current round opened
+	recentEnc    []int           // the last few encounters, not drawn again soon
 
 	// The story so far: pad(roundID) -> *Entry.
 	chronicle = avl.NewTree()
@@ -98,12 +106,11 @@ var (
 	hands = avl.NewTree()
 
 	// Lifetime counters for :stats.
-	totalVotes      int
-	deepestDepth    int
-	deepestHero     string
-	forgedMet       int // forged encounters the hero has met
-	forgeProposals  int
-	roundsWithVotes int
+	totalVotes     int
+	deepestDepth   int
+	deepestHero    string
+	forgedMet      int // forged encounters the hero has met
+	forgeProposals int
 )
 
 func init() {
@@ -125,8 +132,8 @@ func setup(now int64) {
 
 // Vote casts the caller's vote for choice (0-based) in the given round.
 // One vote per address per round. A round's clock starts at its first vote.
-// The round rolls in this same call once every hand from the last round
-// has voted (see quorumMet), so a lone player sees the dice at once.
+// The round rolls in this same call once every hand from the last few
+// rounds has voted (see quorumReady), so a lone player sees the dice at once.
 // If the round's time is up, this call rolls its dice first; the late vote
 // is not counted, but the roll it triggered stands.
 func Vote(cur realm, roundNumber int, choice int) {
@@ -138,10 +145,14 @@ func Vote(cur realm, roundNumber int, choice int) {
 		if roundID != before && roundNumber == before {
 			// This call rolled the round the caller meant to vote in. Keep
 			// the roll (a panic would undo it) and tell the caller.
+			touch(caller).LateRound = before
 			chain.Emit("LateVote", "round", strconv.Itoa(before), "voter", caller.String())
 			return
 		}
-		panic("orgen: round " + strconv.Itoa(roundNumber) + " is closed; the current round is " + strconv.Itoa(roundID))
+		if roundNumber < roundID {
+			panic("orgen: round " + strconv.Itoa(roundNumber) + " has already rolled; reload the page and vote in round " + strconv.Itoa(roundID))
+		}
+		panic("orgen: round " + strconv.Itoa(roundNumber) + " hasn't opened yet; the current round is " + strconv.Itoa(roundID))
 	}
 	if !round.Open(now) {
 		panic("orgen: round " + strconv.Itoa(roundID) + " has ended; roll the dice with Advance first")
@@ -170,7 +181,7 @@ func Vote(cur realm, roundNumber int, choice int) {
 	n, _ := r.voters.Get(caller.String()).(int)
 	r.voters.Set(caller.String(), n+1)
 	totalVotes++
-	if lastVoters.Has(caller.String()) {
+	if recentVoters.Has(caller.String()) {
 		quorumIn++
 	}
 
@@ -179,17 +190,22 @@ func Vote(cur realm, roundNumber int, choice int) {
 		"choice", strconv.Itoa(choice),
 		"voter", caller.String(),
 	)
-	if quorumMet() {
+	if quorumReady(now) {
 		resolve(now)
 	}
 }
 
-// Advance resolves the current round if its time is up, and rolls the day
+// Advance resolves the current round if its time is up, or if everyone it
+// waits for has voted and its grace period has passed, and rolls the day
 // over if a new day has started. Anyone may call it; it does nothing when
 // there is nothing to do.
 func Advance(cur realm) {
 	guardPlayer(cur)
-	catchUp(time.Now().Unix())
+	now := time.Now().Unix()
+	catchUp(now)
+	if quorumReady(now) {
+		resolve(now)
+	}
 }
 
 // ── Keeper (owner) actions ───────────────────────────────────────────────
