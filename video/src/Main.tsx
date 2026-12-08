@@ -3,7 +3,7 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, Sequence, staticFile } from "remotion";
 import { TransitionSeries, linearTiming } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
-import { SCENES, TRANSITION, VOICE_START } from "./scenes";
+import { NARRATION, SCENES, TRANSITION, VOICE_START } from "./scenes";
 
 // The whole demo: every scene in order, with a short cross-fade between them,
 // and the narration on top.
@@ -31,9 +31,11 @@ export const Main: React.FC = () => (
         ];
       })}
     </TransitionSeries>
-    <Sequence from={VOICE_START} name="Narration">
-      <Audio src={staticFile("voiceover.mp3")} />
-    </Sequence>
+    {NARRATION ? (
+      <Sequence from={VOICE_START} name="Narration">
+        <Audio src={staticFile("voiceover.mp3")} />
+      </Sequence>
+    ) : null}
   </AbsoluteFill>
 );
 

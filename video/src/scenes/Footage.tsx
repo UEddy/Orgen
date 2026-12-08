@@ -6,7 +6,7 @@ import { C, F, clampI, rise } from "../theme";
 
 // One shot of screen footage: a file in public/footage, where to start in it
 // (seconds), how long to show it (seconds) and the caption under the screen.
-export type Shot = { src: string; from: number; dur: number; caption: string };
+export type Shot = { src: string; from: number; dur: number; caption: string; zoom?: number; ox?: number; oy?: number };
 
 const LEAD = 18; // frames before the first shot appears
 
@@ -36,7 +36,7 @@ export const FootageScene: React.FC<{ label: string; title: string; sub: string;
           <div style={{ width: W, height: H, borderRadius: 14, overflow: "hidden", border: `3px solid ${C.ink}`, boxShadow: "0 30px 70px rgba(42,36,32,.35)", background: "#111", position: "relative" }}>
             {placed.map((s) => (
               <Sequence key={s.src + s.start} from={s.start} durationInFrames={s.len} layout="none">
-                <AbsoluteFill>
+                <AbsoluteFill style={{ transform: `scale(${s.zoom ?? 1})`, transformOrigin: `${(s.ox ?? 0.5) * 100}% ${(s.oy ?? 0.5) * 100}%` }}>
                   <Video src={staticFile(`footage/${s.src}`)} trimBefore={Math.round(s.from * fps)} muted style={{ width: W, height: H, objectFit: "cover" }} />
                 </AbsoluteFill>
               </Sequence>

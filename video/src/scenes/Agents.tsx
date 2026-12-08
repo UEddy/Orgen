@@ -7,11 +7,11 @@ import { C, F, rise } from "../theme";
 const lines: [string, string][] = [
   ["$ AGENT_KEY=orgen-agent scripts/agent.py", C.glow],
   ["Round 1:", C.chalk],
-  ["  0 Play a hand: 2d6 vs 8, bonus +0, omen +0: 42%", C.chalk],
-  ["  1 Flip the table: 2d6 vs 7, bonus +0, omen +0: 58%", C.chalk],
-  ["  2 Sneak past: 2d6 vs 6, bonus +0, omen +0: 72%", C.chalk],
-  ["Pick: 2 Sneak past (best chance of success)", "#9CC8A4"],
-  ["  Vote[1, 2]: OK", "#9CC8A4"],
+  ["  0 Pay 3 gold: no roll", C.chalk],
+  ["  1 Fight the court: 2d6 vs 8, bonus +0, omen +0: 42%", C.chalk],
+  ["  2 Out-talk him: 2d6 vs 9, bonus +0, omen +0: 28%", C.chalk],
+  ["Pick: 1 Fight the court (best chance of success)", "#9CC8A4"],
+  ["  Vote[1, 1]: OK", "#9CC8A4"],
 ];
 
 export const Agents: React.FC = () => {
@@ -36,7 +36,7 @@ export const Agents: React.FC = () => {
             </Terminal>
           </div>
           <div style={{ ...rise(frame, 130), marginTop: 36, fontFamily: F.serif, fontStyle: "italic", fontSize: 44, color: C.inkSoft }}>
-            Its first vote carried round 1, and the dice landed exactly on 6.
+            It voted with the player in round 1. The odds were 42%, and the dice said no.
           </div>
         </div>
       </AbsoluteFill>
