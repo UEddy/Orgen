@@ -10,7 +10,7 @@ the run goes into the Hall of the Fallen with the address of every player who
 voted in it.
 
 Live on the Onyx testnet:
-[gno.land/r/g1vxj6zck2q3ptaehjpyy55saqht2a05xk0wdmm5/orgen](https://onyx.testnets.gno.land/r/g1vxj6zck2q3ptaehjpyy55saqht2a05xk0wdmm5/orgen)
+[gno.land/r/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4/orgen](https://onyx.testnets.gno.land/r/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4/orgen)
 
 | Main page | A resolved round | The Forge |
 |---|---|---|
