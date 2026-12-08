@@ -9,7 +9,7 @@ const CMD =
 
 export const Verify: React.FC = () => {
   const frame = useCurrentFrame();
-  const typeStart = 70;
+  const typeStart = 86;
   const typedEnd = typeStart + Math.ceil((CMD.length / 90) * 30);
   return (
     <Paper>

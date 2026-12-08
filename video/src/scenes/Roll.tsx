@@ -17,14 +17,14 @@ export const Roll: React.FC = () => {
         />
         <div style={{ width: 960, display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 60, height: 260, alignItems: "center" }}>
-            <Die value={2} size={220} start={170} land={235} seed={1} />
-            <Die value={2} size={220} start={176} land={248} seed={4} />
+            <Die value={2} size={220} start={0} land={16} seed={1} />
+            <Die value={2} size={220} start={2} land={22} seed={4} />
           </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 30, marginTop: 30, ...rise(frame, 262) }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 30, marginTop: 30, ...rise(frame, 22) }}>
             <span style={{ fontFamily: F.display, fontWeight: 700, fontSize: 150, color: C.ink }}>4</span>
             <span style={{ fontFamily: F.serif, fontStyle: "italic", fontSize: 64, color: C.inkSoft }}>against 8</span>
           </div>
-          <div style={{ marginTop: 10, height: 130 }}>{frame > 322 ? <Stamp word="FAILURE" color={C.madder} at={324} /> : null}</div>
+          <div style={{ marginTop: 10, height: 130 }}>{frame > 100 ? <Stamp word="FAILURE" color={C.madder} at={102} /> : null}</div>
           <div style={{ ...rise(frame, 40), marginTop: 36, textAlign: "center" }}>
             <Label color={C.inkSoft} style={{ fontSize: 22, marginBottom: 14 }}>
               As the realm draws it

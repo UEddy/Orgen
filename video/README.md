@@ -1,6 +1,6 @@
 # Orgen demo video
 
-The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2.5 minutes at 1920×1080 and 30 fps. The vote and roll scenes are screen recordings of the live realm on Onyx, signed in the Adena wallet. The narration (`public/voiceover.mp3`) is switched on with `NARRATION` in `src/scenes/index.ts`.
+The demo video, made with [Remotion](https://www.remotion.dev). It runs about 2 minutes 20 seconds at 1920×1080 and 30 fps. The vote and roll scenes are screen recordings of the live realm on Onyx, signed in the Adena wallet. The narration is `public/voiceover.mp3`, and `NARRATION` in `src/scenes/index.ts` turns it on or off.
 
 Every scene uses real material from the live game on the Onyx testnet:
 - page screenshots;

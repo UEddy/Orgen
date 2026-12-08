@@ -7,8 +7,8 @@ import { C, F, clampI, rise } from "../theme";
 // the page can say what the other roads would have done.
 const ROADS = [
   { name: "Fight the court", votes: "2 votes · taken", check: "4 against 8", word: "FAILURE", color: C.madder, at: 40 },
-  { name: "Pay 3 gold", votes: "0 votes", check: "no roll needed", word: "WOULD WORK", color: C.moss, at: 110 },
-  { name: "Out-talk him", votes: "0 votes", check: "4 against 9", word: "WOULD FAIL", color: C.inkSoft, at: 165 },
+  { name: "Pay 3 gold", votes: "0 votes", check: "no roll needed", word: "WOULD WORK", color: C.moss, at: 170 },
+  { name: "Out-talk him", votes: "0 votes", check: "4 against 9", word: "WOULD FAIL", color: C.inkSoft, at: 215 },
 ];
 
 export const Roads: React.FC = () => {
@@ -48,14 +48,14 @@ export const Roads: React.FC = () => {
               </div>
             </div>
           ))}
-          <div style={{ ...rise(frame, 225), marginTop: 10, fontFamily: F.serif, fontStyle: "italic", fontSize: 38, color: C.ink }}>
+          <div style={{ ...rise(frame, 252), marginTop: 10, fontFamily: F.serif, fontStyle: "italic", fontSize: 38, color: C.ink }}>
             🔮 A hand that keeps calling it earns the title <b style={{ fontFamily: F.display, fontStyle: "normal" }}>Seer</b>.
           </div>
-          <div style={{ ...rise(frame, 255), marginTop: 6 }}>
+          <div style={{ ...rise(frame, 290), marginTop: 6 }}>
             <Label color={C.inkSoft} style={{ fontSize: 20, marginBottom: 10 }}>
               As the realm prints it
             </Label>
-            <Img src={staticFile("shots/el-roads.png")} style={{ width: 1000, opacity: clampI(frame, [255, 275], [0, 1]) }} />
+            <Img src={staticFile("shots/el-roads.png")} style={{ width: 1000, opacity: clampI(frame, [290, 310], [0, 1]) }} />
           </div>
         </div>
       </AbsoluteFill>
