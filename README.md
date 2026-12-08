@@ -161,6 +161,19 @@ takes its cue from rough.js, PaperCSS and RPG interface frames. No code or
 assets were copied from them. Each drawing is seeded from its content, so the
 same page always renders the same way.
 
+The logo is the same lantern. `docs/brand/` has it as an SVG and a PNG in
+three forms: the mark alone (`logo`), an app or avatar tile (`logo-app`) and
+the mark with the wordmark (`logo-wordmark`). It also has the banner and a
+social card.
+
+<img src="docs/brand/logo-app.png" width="120" alt="Orgen logo: a lit brass lantern">
+
+## Demo video
+
+The demo video is built in code with Remotion. Its source is in
+[`video/`](video/README.md), and every scene uses real material from the live
+game.
+
 ## Run it locally
 
 ```sh
