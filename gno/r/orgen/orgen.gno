@@ -43,6 +43,10 @@ const (
 	OmenGoodPercent    = 50 // returning share for a good omen
 	OmenIllPercent     = 20 // below this share: ill omen
 	secondsPerDay      = int64(86400)
+	maxCallers         = 200 // ballots read when crediting foresight
+	// idleWindow is how long an empty round stays open. The real clock
+	// starts at the first vote.
+	idleWindow = int64(100 * 365 * 86400)
 )
 
 // Error messages. Realms panic on bad input; these strings are what the
@@ -109,13 +113,21 @@ func setup(now int64) {
 // ── Player actions ───────────────────────────────────────────────────────
 
 // Vote casts the caller's vote for choice (0-based) in the given round.
-// One vote per address per round. If the previous round's time is up, this
-// call resolves it first; a vote for a round that has closed is refused.
+// One vote per address per round. A round's clock starts at its first vote.
+// If the round's time is up, this call rolls its dice first; the late vote
+// is not counted, but the roll it triggered stands.
 func Vote(cur realm, roundNumber int, choice int) {
 	caller := guardPlayer(cur)
 	now := time.Now().Unix()
+	before := roundID
 	catchUp(now)
 	if roundNumber != roundID {
+		if roundID != before && roundNumber == before {
+			// This call rolled the round the caller meant to vote in. Keep
+			// the roll (a panic would undo it) and tell the caller.
+			chain.Emit("LateVote", "round", strconv.Itoa(before), "voter", caller.String())
+			return
+		}
 		panic("orgen: round " + strconv.Itoa(roundNumber) + " is closed; the current round is " + strconv.Itoa(roundID))
 	}
 	if !round.Open(now) {
@@ -125,6 +137,7 @@ func Vote(cur realm, roundNumber int, choice int) {
 	if choice < 0 || choice >= len(enc.Choices) {
 		panic("orgen: choice must be between 0 and " + strconv.Itoa(len(enc.Choices)-1))
 	}
+	startClock(now)
 	if err := round.Vote(caller, choice, now); err != nil {
 		if err == roundvote.ErrAlreadyVoted {
 			panic("orgen: you already voted this round")
@@ -172,15 +185,10 @@ func SetRoundLength(cur realm, seconds int64) {
 	if seconds < MinRoundLength || seconds > MaxRoundLength {
 		panic("orgen: round length must be between 60 and 86400 seconds")
 	}
+	// An empty round has no clock yet and picks up the new length at its
+	// first vote. A round with votes keeps its deadline: nobody's vote is
+	// moved.
 	roundLength = seconds
-	// An empty round takes the new length at once, so turning on judge mode
-	// does not leave everyone waiting out a long round. A round with votes
-	// keeps its deadline: nobody's vote is moved.
-	now := time.Now().Unix()
-	if round.Total() == 0 && round.Open(now) && round.Deadline() > now+seconds {
-		round = roundvote.MustNew(round.Choices(), now, now+seconds)
-		rounds.Set(pad(roundID), round)
-	}
 	chain.Emit("RoundLengthSet", "seconds", strconv.FormatInt(seconds, 10))
 }
 

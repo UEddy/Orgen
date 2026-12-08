@@ -73,7 +73,10 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 			strconv.Itoa(counts[i]) + " | " + action + " |\n")
 	}
 	b.WriteString("\n")
-	if open {
+	if open && !clockStarted() {
+		b.WriteString("⏳ **The clock starts at the first vote.** Then the Lantern House has " + duration(roundLength) +
+			" to decide. One vote per address.\n\n")
+	} else if open {
 		b.WriteString("⏳ **Voting closes in " + duration(round.Deadline()-now) + "** (" + clock(round.Deadline()) + "). " +
 			plural(round.Total(), "hand has", "hands have") + " voted. One vote per address.\n\n")
 	} else {
@@ -86,6 +89,7 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		if s := diceStrip(e); s != "" {
 			b.WriteString(s + "\n\n")
 		}
+		b.WriteString(roadsText(e))
 		b.WriteString("[Round " + strconv.Itoa(e.Round) + " in full](" + webPath + ":round/" + strconv.Itoa(e.Round) +
 			") · [Check this roll yourself](" + webPath + ":verify/" + strconv.Itoa(e.Round) + ")\n\n")
 	}
@@ -93,7 +97,11 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("## First time at the Lantern House?\n\n")
 	b.WriteString("1. Install the [Adena](https://adena.app) wallet and pick the Gno.land testnet.\n")
 	b.WriteString("2. Get free test GNOT from the [faucet](https://faucet.gno.land).\n")
-	b.WriteString("3. Click **Vote →** next to the move you want. Your name joins this round's hands.\n\n")
+	b.WriteString("3. Click **Vote →** next to the move you want and sign in Adena. Your name joins this round's hands.\n\n")
+	b.WriteString("A vote costs about 0.2 test GNOT in fees, plus a small storage deposit (up to 1 test GNOT, most of it on your first vote). " +
+		"Test GNOT has no value.\n\n")
+	b.WriteString("*So far: " + plural(hands.Size(), "hand has", "hands have") + " played, " + plural(totalVotes, "vote", "votes") +
+		", " + plural(chronicle.Size(), "round", "rounds") + " rolled, " + plural(runID-1, "hero", "heroes") + " fallen.*\n\n")
 	b.WriteString("Building an AI agent? Read [the agent brief](" + webPath + ":agent): your agent can join the party with one vote, like anyone else.\n")
 	res.Write(b.String())
 }
@@ -158,11 +166,16 @@ func renderRound(res *mux.ResponseWriter, req *mux.Request) {
 	if s := diceStrip(e); s != "" {
 		b.WriteString(s + "\n\n")
 	}
+	b.WriteString(roadsText(e))
 	b.WriteString("[Check this roll yourself](" + webPath + ":verify/" + strconv.Itoa(n) + ")\n\n")
 	if r, ok := rounds.Get(pad(n)).(*roundvote.Round); ok && r.Total() > 0 {
 		b.WriteString("## The hands of round " + strconv.Itoa(n) + "\n\n")
 		for _, bl := range r.Ballots(0, 50) {
-			b.WriteString("- " + handLink(bl.Voter) + " → " + enc.Choices[bl.Choice].Label + "\n")
+			called := ""
+			if !e.Success && bl.Choice != e.Choice && bl.Choice < len(e.Roads) && e.Roads[bl.Choice].Checked && e.Roads[bl.Choice].Success {
+				called = " · 🔮 *called it*"
+			}
+			b.WriteString("- " + handLink(bl.Voter) + " → " + enc.Choices[bl.Choice].Label + called + "\n")
 		}
 		if r.Total() > 50 {
 			b.WriteString("- … and " + strconv.Itoa(r.Total()-50) + " more\n")
@@ -198,6 +211,10 @@ func renderVerify(res *mux.ResponseWriter, req *mux.Request) {
 			" (omen) = **" + strconv.Itoa(e.Total) + "** against " + strconv.Itoa(e.DC) + ".\n\n")
 	} else if e.Choice >= 0 {
 		b.WriteString("This choice needed no roll.\n\n")
+	}
+	if len(e.Roads) > 0 {
+		b.WriteString("**The roads not taken** use the same `check` seed with each choice's own dice, so the same command checks them: " +
+			"a 2d6 choice gets the same two faces, a 1d6 choice gets the first.\n\n")
 	}
 	if e.TieSides > 0 {
 		b.WriteString("There was a tie between " + strconv.Itoa(e.TieSides) + " choices; the `tie` die (1d" + strconv.Itoa(e.TieSides) +
@@ -289,7 +306,9 @@ func renderEpitaph(res *mux.ResponseWriter, req *mux.Request) {
 	if r.CauseForger != "" {
 		b.WriteString(" The fatal encounter was forged by " + handLink(r.CauseForger) + ".")
 	}
-	b.WriteString("\n\n## The hands that carried " + r.Hero + "\n\n")
+	b.WriteString("\n\n")
+	b.WriteString(warnedText(r))
+	b.WriteString("## The hands that carried " + r.Hero + "\n\n")
 	r.voters.IterateByOffset(0, 100, func(k string, v any) bool {
 		b.WriteString("- " + handLink(address(k)) + " (" + plural(v.(int), "vote", "votes") + ")\n")
 		return false
@@ -424,8 +443,9 @@ func renderHand(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("| Deepest depth voted at | " + strconv.Itoa(h.Deepest) + " |\n")
 	b.WriteString("| Day streak | " + strconv.Itoa(liveStreak(h)) + " (best " + strconv.Itoa(h.BestStreak) + ") |\n")
 	b.WriteString("| Encounters forged | " + strconv.Itoa(h.Forged) + " (" + strconv.Itoa(h.ForgeWins) + " in the deck) |\n")
-	b.WriteString("| Forge votes | " + strconv.Itoa(h.ForgeVotes) + " |\n\n")
-	b.WriteString("Titles: **Regular** (3-day streak), **Veteran** (3 heroes), **Smith** (a forged card in the deck), " +
+	b.WriteString("| Forge votes | " + strconv.Itoa(h.ForgeVotes) + " |\n")
+	b.WriteString("| 🔮 Called it | " + strconv.Itoa(h.CalledIt) + " (the House's move failed; this hand's would have worked) |\n\n")
+	b.WriteString("Titles: **Regular** (3-day streak), **Seer** (called it 3 times), **Veteran** (3 heroes), **Smith** (a forged card in the deck), " +
 		"**Abyss-walker** (voted at depth 8), **Lantern-bearer** (7-day streak), **Master Smith** (3 cards in the deck).\n")
 	res.Write(b.String())
 }
@@ -470,8 +490,12 @@ func renderHow(res *mux.ResponseWriter, req *mux.Request) {
 	var b strings.Builder
 	b.WriteString("# ❔ How Orgen works\n\n" + nav)
 	b.WriteString("**One hero, played by everyone.** Each round the hero meets an encounter with two or three moves. " +
-		"Every address gets one vote per round. When the round's time is up, the next action (a vote, or anyone pressing *Roll the dice*) " +
-		"takes the most-voted move, rolls its check and applies the result. Ties are broken by a die.\n\n")
+		"Every address gets one vote per round. A round's clock starts at its first vote. When its time is up, the next action " +
+		"(anyone pressing *Roll the dice*, or a late vote, which is not counted) takes the most-voted move, rolls its check and applies the result. " +
+		"Ties are broken by a die.\n\n")
+	b.WriteString("**The roads not taken.** The same throw is applied to every move, not only the one the House picked, " +
+		"so each round shows what the other roads would have brought. When the House's move fails and yours would have worked, " +
+		"you get a point of 🔮 foresight. Three make you a **Seer**.\n\n")
 	b.WriteString("**Checks.** Most moves roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak or Wits) adds +1, up to +3. " +
 		"The day's omen adds +1, 0 or −1.\n\n")
 	b.WriteString("**Death is permanent.** At 0 HP the hero falls, the run goes into the Hall of the Fallen with every hand that played it, " +
@@ -484,7 +508,7 @@ func renderHow(res *mux.ResponseWriter, req *mux.Request) {
 	b.WriteString("- Every roll can be [checked by hand](" + webPath + ":verify/" + strconv.Itoa(maxInt(roundID-1, 1)) + ").\n")
 	b.WriteString("- The keeper can change the round length, pause the game, and add official encounters. " +
 		"The keeper **cannot** vote twice, change votes or rolls, or rewrite the chronicle.\n")
-	b.WriteString("- No money is at stake. Playing costs only the network fee.\n")
+	b.WriteString("- No money is at stake. Playing costs only the network fee (about 0.2 test GNOT) and a small storage deposit.\n")
 	res.Write(b.String())
 }
 
@@ -494,7 +518,59 @@ func renderAgent(res *mux.ResponseWriter, req *mux.Request) {
 		"then call `Vote` from the agent's own testnet address. One address, one vote.\n\n```\n" + AgentBrief() + "```\n")
 }
 
-// ── Shared pieces ────────────────────────────────────────────────────────
+// ── Shared pieces ───────────────────────────────────────────────────────
+
+// roadsText tells what the other choices would have done with the same throw.
+func roadsText(e *Entry) string {
+	if e.Choice < 0 || len(e.Roads) < 2 {
+		return ""
+	}
+	enc := mustEncounter(e.Encounter)
+	var b strings.Builder
+	b.WriteString("**The roads not taken**, with the same dice:\n\n")
+	for i, r := range e.Roads {
+		if i == e.Choice {
+			continue
+		}
+		c := enc.Choices[i]
+		votes := plural(e.Counts[i], "vote", "votes")
+		if !r.Checked {
+			b.WriteString("- *" + c.Label + "* (" + votes + "): no roll needed. " + c.WinText + "\n")
+			continue
+		}
+		res, text := "would have worked", c.WinText
+		if !r.Success {
+			res, text = "would have failed", c.LoseText
+		}
+		b.WriteString("- *" + c.Label + "* (" + votes + "): " + strconv.Itoa(r.Total) + " vs " + strconv.Itoa(r.DC) +
+			", **" + res + ".** " + text + "\n")
+	}
+	if e.CalledIt > 0 {
+		b.WriteString("\n🔮 " + plural(e.CalledIt, "hand", "hands") + " called it.\n")
+	}
+	b.WriteString("\n")
+	return b.String()
+}
+
+// warnedText names the hands that voted against the move that killed the hero.
+func warnedText(r *runState) string {
+	e := getEntry(r.DiedRound)
+	rv, ok := rounds.Get(pad(r.DiedRound)).(*roundvote.Round)
+	if e == nil || !ok || e.Choice < 0 {
+		return ""
+	}
+	enc := mustEncounter(e.Encounter)
+	var names []string
+	for _, bl := range rv.Ballots(0, 100) {
+		if bl.Choice != e.Choice {
+			names = append(names, handLink(bl.Voter)+" ("+enc.Choices[bl.Choice].Label+")")
+		}
+	}
+	if len(names) == 0 {
+		return "*Every hand chose " + enc.Choices[e.Choice].Label + ". Nobody warned them.*\n\n"
+	}
+	return "**They warned against it:** " + strings.Join(names, ", ") + ".\n\n"
+}
 
 func entryStory(e *Entry) string {
 	enc := mustEncounter(e.Encounter)

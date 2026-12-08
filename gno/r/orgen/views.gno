@@ -35,16 +35,17 @@ type ChoiceView struct {
 
 // RoundView is a copy of the current round.
 type RoundView struct {
-	Number    int
-	Encounter string
-	Text      string
-	Band      string
-	Forger    address
-	Choices   []ChoiceView
-	Hands     int
-	Deadline  int64
-	Open      bool
-	Luck      int
+	Number       int
+	Encounter    string
+	Text         string
+	Band         string
+	Forger       address
+	Choices      []ChoiceView
+	Hands        int
+	Deadline     int64 // meaningful once ClockStarted
+	Open         bool
+	ClockStarted bool // false until the round's first vote
+	Luck         int
 }
 
 // RunView is a copy of one run.
@@ -70,6 +71,7 @@ type HandView struct {
 	BestStreak int
 	Forged     int
 	ForgeWins  int
+	CalledIt   int
 	Title      string
 }
 
@@ -99,7 +101,7 @@ func CurrentRound() RoundView {
 	return RoundView{
 		Number: roundID, Encounter: enc.Title, Text: enc.Text, Band: bandNames[enc.Band],
 		Forger: enc.Forger, Choices: cs, Hands: round.Total(), Deadline: round.Deadline(),
-		Open: round.Open(time.Now().Unix()), Luck: omen,
+		Open: round.Open(time.Now().Unix()), ClockStarted: clockStarted(), Luck: omen,
 	}
 }
 
@@ -123,7 +125,7 @@ func GetHand(addr address) (HandView, bool) {
 	}
 	return HandView{
 		Addr: h.Addr, Votes: h.Votes, Runs: h.Runs, Deepest: h.Deepest, Streak: liveStreak(h),
-		BestStreak: h.BestStreak, Forged: h.Forged, ForgeWins: h.ForgeWins, Title: title(h),
+		BestStreak: h.BestStreak, Forged: h.Forged, ForgeWins: h.ForgeWins, CalledIt: h.CalledIt, Title: title(h),
 	}, true
 }
 
@@ -136,7 +138,9 @@ func AgentBrief() string {
 	hv := CurrentHero()
 	var b strings.Builder
 	b.WriteString("ORGEN round=" + strconv.Itoa(rv.Number))
-	if rv.Open {
+	if rv.Open && !rv.ClockStarted {
+		b.WriteString(" status=open clock=starts_at_first_vote round_length=" + strconv.FormatInt(roundLength, 10) + "s")
+	} else if rv.Open {
 		b.WriteString(" status=open closes_in=" + strconv.FormatInt(rv.Deadline-now, 10) + "s")
 	} else {
 		b.WriteString(" status=waiting_for_dice (call Advance)")
@@ -176,6 +180,8 @@ func title(h *handState) string {
 		return "Lantern-bearer"
 	case h.Deepest >= 8:
 		return "Abyss-walker"
+	case h.CalledIt >= 3:
+		return "Seer"
 	case h.ForgeWins >= 1:
 		return "Smith"
 	case h.Runs >= 3:

@@ -55,11 +55,16 @@ func main(cur realm) {
 // | 1 | Leave it | no roll | 0 | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=1&roundNumber=2) |
 // | 2 | Follow its light | Wits · 2d6 vs 8 | 0 | [**Vote →**](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen$help&func=Vote&choice=2&roundNumber=2) |
 //
-// ⏳ **Voting closes in 1 h** (Feb 14, 01:38 UTC). 0 hands have voted. One vote per address.
+// ⏳ **The clock starts at the first vote.** Then the Lantern House has 1 h to decide. One vote per address.
 //
 // ## Last round
 //
 // The Lantern House chose **Pay 3 gold** (2 of 3 hands). *The king bites each coin and waves the hero through.* (HP 20, 2 gold, depth 1)
+//
+// **The roads not taken**, with the same dice:
+//
+// - *Fight the court* (1 vote): 9 vs 8, **would have worked.** The crown rolls away. So does the treasury.
+// - *Out-talk him* (0 votes): 9 vs 9, **would have worked.** The king, flattered, gifts an old map.
 //
 // [Round 1 in full](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:round/1) · [Check this roll yourself](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:verify/1)
 //
@@ -67,7 +72,11 @@ func main(cur realm) {
 //
 // 1. Install the [Adena](https://adena.app) wallet and pick the Gno.land testnet.
 // 2. Get free test GNOT from the [faucet](https://faucet.gno.land).
-// 3. Click **Vote →** next to the move you want. Your name joins this round's hands.
+// 3. Click **Vote →** next to the move you want and sign in Adena. Your name joins this round's hands.
+//
+// A vote costs about 0.2 test GNOT in fees, plus a small storage deposit (up to 1 test GNOT, most of it on your first vote). Test GNOT has no value.
+//
+// *So far: 3 hands have played, 3 votes, 1 round rolled, 0 heroes fallen.*
 //
 // Building an AI agent? Read [the agent brief](/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen:agent): your agent can join the party with one vote, like anyone else.
 //
@@ -95,6 +104,8 @@ func main(cur realm) {
 // **4. Die *i*** with *s* sides is `sha256(subseed + ":" + i + ":0")`, first 8 bytes as a big-endian number, mod *s*, plus 1.
 //
 // This choice needed no roll.
+//
+// **The roads not taken** use the same `check` seed with each choice's own dice, so the same command checks them: a 2d6 choice gets the same two faces, a 1d6 choice gets the first.
 //
 // > [!NOTE]
 // > **The honest part.** Gno has no hidden on-chain randomness. The inputs include every ballot and the block height, so whoever votes last or triggers the roll has a small say in the result. Orgen has no money at stake, and only direct wallet calls count, so a script cannot roll, peek and undo. If stakes are ever added, commit-reveal comes first.

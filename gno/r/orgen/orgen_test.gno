@@ -68,7 +68,7 @@ func force(t *testing.T, title string) *Encounter {
 	urequire.True(t, found != nil, "no encounter "+title)
 	now := time.Now().Unix()
 	roundEnc = found.ID
-	round = roundvote.MustNew(len(found.Choices), now, now+roundLength)
+	round = roundvote.MustNew(len(found.Choices), now, now+idleWindow)
 	rounds.Set(pad(roundID), round)
 	return found
 }
@@ -143,8 +143,8 @@ func TestOnlyKeeperAdministers(cur realm, t *testing.T) {
 	uassert.AbortsContains(t, cur, "between 60 and 86400", func() { SetRoundLength(cross(cur), 59) })
 	SetRoundLength(cross(cur), 600)
 	uassert.Equal(t, int64(600), roundLength)
-	// Round 1 had no votes, so it now closes in 600 s, not an hour.
-	uassert.Equal(t, time.Now().Unix()+600, round.Deadline())
+	// Round 1 has no votes yet, so its clock has not started.
+	uassert.False(t, clockStarted())
 	before := encounters.Size()
 	AddEncounter(cross(cur), 8, 1, 3, 2)
 	uassert.Equal(t, before+1, encounters.Size())
@@ -181,33 +181,49 @@ func TestMostVotedChoiceIsPlayed(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(Render(""), "The Lantern House chose **Pay 3 gold** (2 of 3 hands)"))
 }
 
-func TestQuietRoundHeroRests(cur realm, t *testing.T) {
+func TestEmptyRoundWaitsForTheFirstVote(cur realm, t *testing.T) {
 	reset()
-	hero.HP = 10
-	testing.SkipHeights(blocksPerHour + 1)
+	// Ten idle days: nothing expires, so the first visitor finds an open round.
+	testing.SkipHeights(10 * blocksPerDay)
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Advance(cross(cur))
-	e := getEntry(1)
-	uassert.Equal(t, -1, e.Choice)
-	uassert.Equal(t, 11, hero.HP)
-	uassert.True(t, strings.Contains(e.Outcome, "rested"))
+	uassert.Equal(t, 0, chronicle.Size())
+	uassert.Equal(t, 1, roundID)
+	uassert.True(t, round.Open(time.Now().Unix()))
+	uassert.True(t, strings.Contains(Render(""), "The clock starts at the first vote"))
+	uassert.True(t, strings.Contains(Render(""), "Vote →"))
+	uassert.True(t, strings.Contains(AgentBrief(), "status=open clock=starts_at_first_vote"))
+
+	// The first vote starts the round's clock.
+	Vote(cross(cur), 1, 0)
+	uassert.True(t, clockStarted())
+	uassert.Equal(t, time.Now().Unix()+roundLength, round.Deadline())
+	uassert.True(t, strings.Contains(AgentBrief(), "status=open closes_in="))
 }
 
-func TestVoteAfterDeadlineResolvesThenRefuses(cur realm, t *testing.T) {
+func TestLateVoteRollsTheDiceAndTheRollStands(cur realm, t *testing.T) {
 	reset()
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Vote(cross(cur), 1, 0)
 	testing.SkipHeights(blocksPerHour + 1)
+
+	// Bob loaded the page before the deadline and votes late. His call rolls
+	// round 1 and returns without panicking, so the roll is kept. His vote
+	// is not counted anywhere.
 	testing.SetRealm(testing.NewUserRealm(bob))
-	// Bob's stale vote for round 1 is refused, and the whole transaction
-	// reverts, including the resolution it triggered.
+	Vote(cross(cur), 1, 0)
+	uassert.Equal(t, 1, chronicle.Size())
+	uassert.Equal(t, 2, roundID)
+	uassert.Equal(t, 0, round.Total())
+	uassert.Equal(t, 1, totalVotes)
+	uassert.Equal(t, 1, getEntry(1).Hands)
+
+	// A vote for a round that closed earlier changes nothing and is refused.
 	uassert.AbortsWithMessage(t, cur, "orgen: round 1 is closed; the current round is 2", func() {
 		Vote(cross(cur), 1, 0)
 	})
-	// With the right round number the same call resolves round 1 and votes in round 2.
+	// With the current round number the vote counts.
 	Vote(cross(cur), 2, 0)
-	uassert.Equal(t, 1, chronicle.Size())
-	uassert.Equal(t, 2, roundID)
 	uassert.Equal(t, 1, round.Total())
 }
 
@@ -260,6 +276,10 @@ func TestDeathArchivesTheRunAndANewHeroRises(cur realm, t *testing.T) {
 	force(t, "The Mirror Hero")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Vote(cross(cur), 1, 2) // Look away: -2 HP, no roll
+	testing.SetRealm(testing.NewUserRealm(dave))
+	Vote(cross(cur), 1, 2)
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Vote(cross(cur), 1, 0) // outvoted
 	testing.SkipHeights(blocksPerHour + 1)
 	testing.SetRealm(testing.NewUserRealm(bob))
 	Advance(cross(cur))
@@ -274,9 +294,11 @@ func TestDeathArchivesTheRunAndANewHeroRises(cur realm, t *testing.T) {
 	uassert.False(t, r.Alive)
 	uassert.Equal(t, first, r.Hero)
 	uassert.Equal(t, "The Mirror Hero", r.Cause)
-	uassert.Equal(t, 1, r.voters.Size())
+	uassert.Equal(t, 3, r.voters.Size())
 
 	stone := Render("fallen/1")
+	uassert.True(t, strings.Contains(stone, "They warned against it:"))
+	uassert.True(t, strings.Contains(stone, "hand/"+carol.String()+") ("))
 	uassert.True(t, strings.Contains(stone, "# Here lies "+first))
 	uassert.True(t, strings.Contains(stone, "hand/"+alice.String()))
 	uassert.True(t, strings.Contains(Render("fallen"), first))
@@ -285,19 +307,84 @@ func TestDeathArchivesTheRunAndANewHeroRises(cur realm, t *testing.T) {
 	// The new hero's run starts counting hands afresh.
 	testing.SetRealm(testing.NewUserRealm(carol))
 	Vote(cross(cur), 2, 0)
-	uassert.Equal(t, 2, getHand(carol).Runs+getHand(alice).Runs)
+	uassert.Equal(t, 2, getHand(carol).Runs)
+	uassert.Equal(t, 1, getHand(alice).Runs)
 }
 
 func TestCatchUpIsBounded(cur realm, t *testing.T) {
 	reset()
-	// Ten idle days: one call resolves exactly one round, so gas stays flat.
-	testing.SkipHeights(10 * blocksPerDay)
 	testing.SetRealm(testing.NewUserRealm(alice))
+	Vote(cross(cur), 1, 0)
+	// Ten idle days after a vote: one call resolves exactly one round, and the
+	// next round waits for its first vote, so gas stays flat.
+	testing.SkipHeights(10 * blocksPerDay)
 	Advance(cross(cur))
 	uassert.Equal(t, 1, chronicle.Size())
 	uassert.Equal(t, 2, roundID)
 	Advance(cross(cur)) // nothing more to do
 	uassert.Equal(t, 1, chronicle.Size())
+}
+
+// ── The roads not taken ──────────────────────────────────────────────────
+
+func TestEveryRoadGetsTheSameThrow(cur realm, t *testing.T) {
+	reset()
+	enc := force(t, "The Cellar Door")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Vote(cross(cur), 1, 0)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Vote(cross(cur), 1, 1)
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Vote(cross(cur), 1, 0)
+	testing.SkipHeights(blocksPerHour + 1)
+	Advance(cross(cur))
+
+	e := getEntry(1)
+	urequire.Equal(t, len(enc.Choices), len(e.Roads))
+	// The road taken is the roll that was applied.
+	uassert.Equal(t, e.Total, e.Roads[e.Choice].Total)
+	uassert.Equal(t, e.Success, e.Roads[e.Choice].Success)
+	// Every road is checked against the same throw and can be recomputed.
+	check := dice.Sub(dice.Seed(e.SeedInput), "check")
+	for i, c := range enc.Choices {
+		r := e.Roads[i]
+		if c.Dice == "" {
+			uassert.False(t, r.Checked)
+			uassert.True(t, r.Success)
+			continue
+		}
+		res, err := dice.Roll(check, c.Dice)
+		urequire.NoError(t, err)
+		uassert.Equal(t, joinInts(res.Faces, ","), joinInts(r.Faces, ","))
+		uassert.Equal(t, r.Total >= c.DC, r.Success)
+	}
+	uassert.True(t, strings.Contains(Render("round/1"), "The roads not taken"))
+	uassert.True(t, strings.Contains(Render(""), "The roads not taken"))
+}
+
+func TestCallersWhoseRoadWouldHaveWorkedGetForesight(cur realm, t *testing.T) {
+	reset()
+	force(t, "The Cellar Door")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Vote(cross(cur), 1, 0)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Vote(cross(cur), 1, 1)
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Vote(cross(cur), 1, 1)
+
+	// The House took road 1 and it failed; road 0 would have worked.
+	roads := []Road{{Checked: true, Total: 9, DC: 7, Success: true}, {Checked: true, Total: 5, DC: 8}}
+	uassert.Equal(t, 1, creditCallers(1, roads))
+	uassert.Equal(t, 1, getHand(alice).CalledIt)
+	uassert.Equal(t, 0, getHand(bob).CalledIt)
+
+	// A road with no roll is not foresight: it always "works".
+	roads = []Road{{Success: true}, {Checked: true, Total: 5, DC: 8}}
+	uassert.Equal(t, 0, creditCallers(1, roads))
+
+	getHand(alice).CalledIt = 3
+	uassert.Equal(t, "Seer", title(getHand(alice)))
+	uassert.True(t, strings.Contains(Render("hand/"+alice.String()), "Called it | 3"))
 }
 
 // ── Items ────────────────────────────────────────────────────────────────

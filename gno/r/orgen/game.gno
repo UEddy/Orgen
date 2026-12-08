@@ -54,6 +54,7 @@ type handState struct {
 	ForgeWins  int
 	LastForge  int64 // day of last forge, +1 so zero means never
 	ForgeVotes int
+	CalledIt   int // rounds where this hand's road would have worked and the House's failed
 }
 
 // Entry is one line of the chronicle: everything needed to retell and
@@ -86,6 +87,19 @@ type Entry struct {
 	Time      int64
 	Height    int64
 	NextHero  string // set when a new hero was born this round
+	Roads     []Road // every choice under the same throw, the road taken included
+	CalledIt  int    // hands whose road would have worked when the House's failed
+}
+
+// Road is what one choice would have done with this round's dice. Every
+// choice is checked against the same throw, so the roads not taken are as
+// verifiable as the one taken.
+type Road struct {
+	Checked bool // false: the choice needs no roll and always works
+	Faces   []int
+	Total   int
+	DC      int
+	Success bool
 }
 
 // seedFor builds the seed input string and its sha256.
@@ -153,19 +167,20 @@ func resolve(now int64) {
 		roundsWithVotes++
 		e.Choice = round.Winner()
 		ch := enc.Choices[e.Choice]
-		e.Success = true
-		if ch.Dice != "" {
-			res, err := dice.Roll(dice.Sub(seed, "check"), ch.Dice)
-			if err != nil {
-				panic("orgen: bad dice in encounter " + strconv.Itoa(enc.ID))
-			}
+		e.Roads = roadsFor(enc, dice.Sub(seed, "check"))
+		road := e.Roads[e.Choice]
+		e.Success = road.Success
+		if road.Checked {
+			res, _ := dice.Roll(dice.Sub(seed, "check"), ch.Dice)
 			e.Notation = res.Spec.String()
-			e.Faces = res.Faces
+			e.Faces = road.Faces
 			e.Bonus = itemBonus(ch.Kind)
 			e.Luck = omen
-			e.Total = res.Total + e.Bonus + e.Luck
+			e.Total = road.Total
 			e.DC = ch.DC
-			e.Success = e.Total >= ch.DC
+			if !e.Success {
+				e.CalledIt = creditCallers(e.Choice, e.Roads)
+			}
 		}
 		eff, text := ch.Win, ch.WinText
 		if !e.Success {
@@ -220,6 +235,44 @@ func resolve(now int64) {
 	openRound(now, seed)
 }
 
+// roadsFor checks every choice of enc against the same throw. It runs
+// before the outcome is applied, so item bonuses are the ones the hero
+// carried into the round.
+func roadsFor(enc *Encounter, check []byte) []Road {
+	roads := make([]Road, len(enc.Choices))
+	for i, c := range enc.Choices {
+		if c.Dice == "" {
+			roads[i] = Road{Success: true}
+			continue
+		}
+		res, err := dice.Roll(check, c.Dice)
+		if err != nil {
+			panic("orgen: bad dice in encounter " + strconv.Itoa(enc.ID))
+		}
+		total := res.Total + itemBonus(c.Kind) + omen
+		roads[i] = Road{Checked: true, Faces: res.Faces, Total: total, DC: c.DC, Success: total >= c.DC}
+	}
+	return roads
+}
+
+// creditCallers gives a point of foresight to every hand that voted for a
+// checked road that would have worked, in a round where the House's choice
+// failed. It reads at most maxCallers ballots, so gas stays bounded.
+func creditCallers(taken int, roads []Road) int {
+	n := 0
+	for _, bl := range round.Ballots(0, maxCallers) {
+		r := roads[bl.Choice]
+		if bl.Choice == taken || !r.Checked || !r.Success {
+			continue
+		}
+		if h := getHand(bl.Voter); h != nil {
+			h.CalledIt++
+			n++
+		}
+	}
+	return n
+}
+
 func mustClose(now int64, pick int) {
 	if err := round.Close(now, pick); err != nil {
 		panic("orgen: " + err.Error())
@@ -265,13 +318,28 @@ func openRound(now int64, seed []byte) {
 	}
 	roundEnc = deck[i]
 	enc := mustEncounter(roundEnc)
-	r, err := roundvote.New(len(enc.Choices), now, now+roundLength)
+	// The clock starts at the first vote (see startClock), so an empty round
+	// waits for players instead of expiring unseen.
+	r, err := roundvote.New(len(enc.Choices), now, now+idleWindow)
 	if err != nil {
 		panic("orgen: " + err.Error())
 	}
 	round = r
 	rounds.Set(pad(roundID), r)
 }
+
+// startClock gives an empty round its real deadline, from now. Called just
+// before the round's first vote.
+func startClock(now int64) {
+	if round.Total() > 0 {
+		return
+	}
+	round = roundvote.MustNew(round.Choices(), now, now+roundLength)
+	rounds.Set(pad(roundID), round)
+}
+
+// clockStarted reports whether the current round has had its first vote.
+func clockStarted() bool { return round.Total() > 0 }
 
 // applyEffect changes the hero and returns the item gained and lost.
 func applyEffect(e Effect) (gained, lost int) {
