@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Deploy Orgen: dice, then roundvote, then the realm.
+#
+# The source uses a development address. This script copies the code,
+# replaces that address with yours everywhere (package paths, owner, links),
+# and deploys the three packages in order.
+#
+# Usage:
+#   ADDR=g1yours... KEY=orgen-deployer scripts/deploy.sh            # Onyx testnet
+#   ADDR=g1yours... KEY=orgen-deployer REALM=orgen_rc1 scripts/deploy.sh   # dry run path
+#   ADDR=g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5 KEY=dev CHAINID=dev \
+#     REMOTE=127.0.0.1:26657 REALM=orgen_rc1 SKIP_PKGS=1 scripts/deploy.sh   # local gnodev
+#
+# Variables:
+#   ADDR      your g1 address (required): the namespace and the keeper
+#   KEY       gnokey key name (required)
+#   CHAINID   default onyx-1
+#   REMOTE    default https://rpc.onyx.testnets.gno.land:443
+#   REALM     realm name under r/<ADDR>/, default orgen
+#   GAS_FEE   default 1000000ugnot
+#   GAS       gas wanted per package, default 250000000 (the realm used ~173M locally)
+#   DEPOSIT   max storage deposit per package, default 40000000ugnot (the realm needed ~31.3 GNOT locally)
+#   SKIP_PKGS set to 1 to deploy only the realm (packages already live)
+#   GNOKEY    gnokey command, default gnokey (may include flags, e.g. "gnokey -home DIR")
+#   GNOKEY_TX_FLAGS extra flags for maketx (e.g. -insecure-password-stdin for local tests)
+set -euo pipefail
+
+DEV=g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
+: "${ADDR:?set ADDR to your g1 address}"
+: "${KEY:?set KEY to your gnokey key name}"
+CHAINID=${CHAINID:-onyx-1}
+REMOTE=${REMOTE:-https://rpc.onyx.testnets.gno.land:443}
+REALM=${REALM:-orgen}
+GAS_FEE=${GAS_FEE:-1000000ugnot}
+GAS=${GAS:-250000000}
+DEPOSIT=${DEPOSIT:-40000000ugnot}
+GNOKEY=${GNOKEY:-gnokey}
+
+if [[ ! "$ADDR" =~ ^g1[0-9a-z]{38}$ ]]; then
+  echo "ADDR does not look like a g1 address: $ADDR" >&2
+  exit 1
+fi
+if [[ ! "$REALM" =~ ^[a-z][a-z0-9_]*$ ]]; then
+  echo "REALM must be lowercase letters, digits and underscores: $REALM" >&2
+  exit 1
+fi
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+cp -r "$ROOT/gno" "$WORK/"
+rm -rf "$WORK/gno/r/orgen/filetests"
+
+# Swap the development address and, for a dry run, the realm name.
+grep -rl "$DEV" "$WORK/gno" | xargs sed -i "s/$DEV/$ADDR/g"
+if [[ "$REALM" != "orgen" ]]; then
+  sed -i "s#/r/$ADDR/orgen\"#/r/$ADDR/$REALM\"#" "$WORK/gno/r/orgen/gnomod.toml" "$WORK/gno/r/orgen/orgen.gno"
+  # The package name must match the last path element.
+  sed -i "s/^package orgen$/package $REALM/" "$WORK"/gno/r/orgen/*.gno
+fi
+
+deploy() {
+  local path=$1 dir=$2
+  echo "==> addpkg $path"
+  $GNOKEY maketx addpkg -pkgpath "$path" -pkgdir "$dir" \
+    -gas-fee "$GAS_FEE" -gas-wanted "$GAS" -max-deposit "$DEPOSIT" \
+    -chainid "$CHAINID" -remote "$REMOTE" -broadcast ${GNOKEY_TX_FLAGS:-} "$KEY"
+}
+
+if [[ "${SKIP_PKGS:-}" != "1" ]]; then
+  deploy "gno.land/p/$ADDR/dice/v0" "$WORK/gno/p/dice"
+  deploy "gno.land/p/$ADDR/roundvote/v0" "$WORK/gno/p/roundvote"
+  echo "On Onyx, wait until both packages load at https://latest.testnets.gno.land/p/$ADDR/dice/v0"
+  echo "(if they do not, look them up on https://gpas.latest.testnets.gno.land), then press Enter."
+  [[ "$CHAINID" == "dev" ]] || read -r _
+fi
+deploy "gno.land/r/$ADDR/$REALM" "$WORK/gno/r/orgen"
+
+echo "==> smoke test"
+$GNOKEY query vm/qeval -data "gno.land/r/$ADDR/$REALM.AgentBrief()" -remote "$REMOTE"
+echo "Done: https://latest.testnets.gno.land/r/$ADDR/$REALM"
