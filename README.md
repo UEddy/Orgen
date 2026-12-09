@@ -26,6 +26,8 @@ Live on the Onyx testnet:
 [gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2).
 The first version, at `…/orgen`, is paused; its pages stay readable.
 
+Demo video (2 minutes 25 seconds): [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_G9Ys9Y)
+
 | Main page | A resolved round | The Forge |
 |---|---|---|
 | ![Main page](docs/preview/home.png) | ![Round page](docs/preview/round.png) | ![Forge page](docs/preview/forge.png) |
@@ -192,17 +194,21 @@ AGENT_KEY=my-agent-key scripts/agent.py    # and vote
 AGENT_KEY=my-agent-key scripts/agent.py --llm
 ```
 
+Its vote in round 21 of the live game:
+
 ```
-Round 3:
-  0 Pay 3 gold: no roll; win gold-3,depth+1; value +1.5
-  1 Fight the court: 2d6 vs 8, bonus +0, omen +0: 42%; win gold+3,depth+1, lose hp-3; value +0.1
-  2 Out-talk him: 2d6 vs 9, bonus +0, omen +0: 28%; win depth+1,item:Old_Map, lose hp-1,gold-1; value +0.9
-Pick: 0 Pay 3 gold (best expected value (+1.5), no roll needed, hero at 15 HP)
+Round 21:
+  0 Run across: 2d6 vs 9, bonus +2, omen +0: 58%; win gold+2,depth+1, lose hp-4,depth+1; value +1.9
+  1 Smash the jaws: 2d6 vs 10, bonus +0, omen +0: 17%; win depth+1,item:Ember_Axe, lose hp-5; value -3.0
+  2 Find another way: no roll; win hp-1; value -1.0
+Pick: 0 Run across (best expected value (+1.9), 58% to succeed, hero at 19 HP)
+  Vote[21, 0]: OK
+Round 21 rolled at once: see https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:round/21
 ```
 
-An earlier version of the agent voted in round 1 of the first live version
-(now paused) from its own address,
-[g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
+The dice came up 8 against 9, so the hero took 4 HP. The agent plays from
+its own address,
+[g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
 
 ## Gas and fees (measured on a local node with the same code)
 
@@ -236,11 +242,12 @@ social card.
 
 ## Demo video
 
-The demo video is built in code with Remotion. Its source is in
-[`video/`](video/README.md). The voting and rolling scenes are screen
-recordings of the live game in Adena. The tombstone, omen and forge scenes
-show the realm's own pages with example data, and the video labels them as
-examples.
+Watch it on YouTube: [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_G9Ys9Y).
+
+The video is built in code with Remotion, and its source is in
+[`video/`](video/README.md). The vote, tie and forge scenes are screen
+recordings of the live game signed in Adena. The death, tombstone, heirloom
+and verify scenes use the live pages from round 14.
 
 ## Run it locally
 
@@ -248,8 +255,12 @@ examples.
 # Install gno, gnokey and gnodev from github.com/gnolang/gno, then:
 gno test ./gno/...
 gnodev ./gno/p/dice ./gno/p/roundvote ./gno/r/orgen
-# open http://127.0.0.1:8888/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen
+# open http://127.0.0.1:8888/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2
 ```
+
+The source uses the live paths, so the local copy has the same address. Keeper
+settings need the keeper's key; to try them, deploy a copy under your own
+gnodev address with `scripts/deploy.sh`.
 
 ## Deploy it yourself
 
@@ -258,8 +269,10 @@ ADDR=g1yourAddress KEY=your-gnokey-key scripts/deploy.sh                 # Onyx 
 ADDR=g1yourAddress KEY=your-gnokey-key REALM=orgen_rc1 scripts/deploy.sh # test path
 ```
 
-The script swaps the development address for yours and deploys `dice`,
-`roundvote` and the realm, in that order. On Onyx a new package has to pass
+The source in this repository is the code live on Onyx, under the keeper's
+address at `orgen/v2`. The script swaps that address for yours and the realm
+path for `REALM` (default `orgen`), then deploys `dice`, `roundvote` and the
+realm, in that order. On Onyx a new package has to pass
 an automatic check before a realm can import it, so the script pauses between
 steps until you confirm.
 

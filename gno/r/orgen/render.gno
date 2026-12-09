@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/roundvote/v0"
+	"gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/roundvote/v0"
 	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/mux/v0"
 	"gno.land/r/sys/users"

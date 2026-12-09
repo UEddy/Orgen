@@ -15,19 +15,19 @@ import (
 	"strconv"
 	"time"
 
-	"gno.land/p/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/roundvote/v0"
+	"gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/roundvote/v0"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/ownable/v0"
 )
 
 // ownerAddr deploys and administers the realm. The deploy script replaces
 // this development address with the real one.
-const ownerAddr address = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
+const ownerAddr address = "g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv"
 
 // The realm's own path, for links and for agents.
 const (
-	pkgPath = "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen"
-	webPath = "/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/orgen"
+	pkgPath = "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2"
+	webPath = "/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2"
 	webHost = "https://onyx.testnets.gno.land" // for links shared outside gnoweb
 )
 

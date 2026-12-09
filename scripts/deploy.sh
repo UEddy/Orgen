@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Deploy Orgen: dice, then roundvote, then the realm.
 #
-# The source uses a development address. This script copies the code,
-# replaces that address with yours everywhere (package paths, owner, links),
-# and deploys the three packages in order.
+# The source is the code live on Onyx: the keeper address below, with the
+# realm at orgen/v2. This script copies the code, replaces that address with
+# yours everywhere (package paths, owner, links) and the realm path with
+# REALM, then deploys the three packages in order.
 #
 # Usage:
 #   ADDR=g1yours... KEY=orgen-deployer scripts/deploy.sh            # Onyx testnet
 #   ADDR=g1yours... KEY=orgen-deployer REALM=orgen_rc1 scripts/deploy.sh   # dry run path
-#   ADDR=g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5 KEY=dev CHAINID=dev \
-#     REMOTE=127.0.0.1:26657 REALM=orgen_rc1 SKIP_PKGS=1 scripts/deploy.sh   # local gnodev
+#   ADDR=<your gnodev address> KEY=<its key> CHAINID=dev \
+#     REMOTE=127.0.0.1:26657 REALM=orgen_rc1 scripts/deploy.sh   # local gnodev
 #
 # Variables:
 #   ADDR      your g1 address (required): the namespace and the keeper
@@ -28,7 +29,8 @@
 #   GNOKEY_TX_FLAGS extra flags for maketx (e.g. -insecure-password-stdin for local tests)
 set -euo pipefail
 
-DEV=g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
+SRC=g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv
+SRC_REALM=orgen/v2
 : "${ADDR:?set ADDR to your g1 address}"
 : "${KEY:?set KEY to your gnokey key name}"
 CHAINID=${CHAINID:-onyx-1}
@@ -55,14 +57,14 @@ trap 'rm -rf "$WORK"' EXIT
 cp -r "$ROOT/gno" "$WORK/"
 rm -rf "$WORK/gno/r/orgen/filetests"
 
-# Swap the development address and, for a dry run, the realm name.
-grep -rl "$DEV" "$WORK/gno" | xargs sed -i "s/$DEV/$ADDR/g"
+# Swap the live address for yours, and the live realm path for REALM.
+grep -rl "$SRC" "$WORK/gno" | xargs sed -i "s/$SRC/$ADDR/g"
 PKG_ADDR=${PKG_ADDR:-$ADDR}
 if [[ "$PKG_ADDR" != "$ADDR" ]]; then
   grep -rl "gno.land/p/$ADDR/" "$WORK/gno/r" | xargs sed -i "s#gno.land/p/$ADDR/#gno.land/p/$PKG_ADDR/#g"
 fi
-if [[ "$REALM" != "orgen" ]]; then
-  sed -i "s#/r/$ADDR/orgen\"#/r/$ADDR/$REALM\"#" "$WORK/gno/r/orgen/gnomod.toml" "$WORK/gno/r/orgen/orgen.gno"
+if [[ "$REALM" != "$SRC_REALM" ]]; then
+  sed -i "s#/r/$ADDR/$SRC_REALM\"#/r/$ADDR/$REALM\"#" "$WORK/gno/r/orgen/gnomod.toml" "$WORK/gno/r/orgen/orgen.gno"
   # The package name must match the path's last element (before any /vN).
   sed -i "s/^package orgen$/package $PKGNAME/" "$WORK"/gno/r/orgen/*.gno
 fi
