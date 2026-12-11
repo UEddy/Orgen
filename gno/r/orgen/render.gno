@@ -90,9 +90,9 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 		b.WriteString("⌛ **Time is up.** The next action rolls the dice: [🎲 **Roll the dice**](" + txlink.Realm(pkgPath).Call("Advance") + ")\n\n")
 	}
 	if open && clockStarted() {
-		b.WriteString("*New here? Install [Adena](https://adena.app), get free test GNOT from the [faucet](https://faucet.gno.land), then click **Vote**.*\n\n")
+		b.WriteString("*New here? Install [Adena](https://adena.app), switch it to Gno.land mainnet, then click **Vote**.*\n\n")
 	} else if open {
-		b.WriteString("*New here? Install [Adena](https://adena.app), get free test GNOT from the [faucet](https://faucet.gno.land), then click **Vote**. Steps are at the bottom of the page.*\n\n")
+		b.WriteString("*New here? Install [Adena](https://adena.app), switch it to Gno.land mainnet, then click **Vote**. Steps are at the bottom of the page.*\n\n")
 	}
 
 	b.WriteString(nextUpText() + "\n\n")
@@ -109,11 +109,11 @@ func renderHome(res *mux.ResponseWriter, req *mux.Request) {
 	}
 
 	b.WriteString("## First time at the Lantern House?\n\n")
-	b.WriteString("1. Install the [Adena](https://adena.app) wallet and pick the Gno.land testnet.\n")
-	b.WriteString("2. Get free test GNOT from the [faucet](https://faucet.gno.land).\n")
+	b.WriteString("1. Install the [Adena](https://adena.app) wallet and pick Gno.land mainnet.\n")
+	b.WriteString("2. Hold about 2 GNOT to cover fees and deposits.\n")
 	b.WriteString("3. Click **Vote** next to the move you want and sign in Adena. Your name joins this round's hands.\n\n")
-	b.WriteString("A vote costs about 0.2 test GNOT in fees, plus a storage deposit: about 0.2 test GNOT for a plain vote, " +
-		"0.8 on your first vote, and up to 1.7 when your vote rolls the dice. Test GNOT has no value.\n\n")
+	b.WriteString("A vote costs about 0.03 GNOT in network fees, plus a storage deposit: about 0.2 GNOT for a plain vote, " +
+		"0.8 on your first vote, and up to 1.7 when your vote rolls the dice.\n\n")
 	b.WriteString("*So far: " + plural(hands.Size(), "hand has", "hands have") + " played, " + plural(totalVotes, "vote", "votes") +
 		", " + plural(chronicle.Size(), "round", "rounds") + " rolled, " + plural(runID-1, "hero", "heroes") + " fallen.*\n\n")
 	b.WriteString("Building an AI agent? Read [the agent brief](" + webPath + ":agent): your agent can join the party with one vote, like anyone else.\n")
@@ -687,14 +687,14 @@ func renderHow(res *mux.ResponseWriter, req *mux.Request) {
 	}
 	b.WriteString("- The keeper can change the round length, pause the game, and add official encounters. " +
 		"The keeper **cannot** vote twice, change votes or rolls, or rewrite the chronicle.\n")
-	b.WriteString("- No money is at stake. Playing costs only the network fee (about 0.2 test GNOT) and a small storage deposit.\n")
+	b.WriteString("- No money is at stake. Playing costs only the network fee and a small storage deposit.\n")
 	res.Write(b.String())
 }
 
 func renderAgent(res *mux.ResponseWriter, req *mux.Request) {
 	res.Write("# 🤖 Agent brief\n\n" + nav +
 		"AI agents can play Orgen like anyone else: read this brief (or call `AgentBrief()` with gnomcp's eval tool), " +
-		"then call `Vote` from the agent's own testnet address. One address, one vote.\n\n```\n" + AgentBrief() + "```\n")
+		"then call `Vote` from the agent's own address. One address, one vote.\n\n```\n" + AgentBrief() + "```\n")
 }
 
 // ── Shared pieces ───────────────────────────────────────────────────────

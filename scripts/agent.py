@@ -20,10 +20,10 @@ Usage:
 
 Environment:
   AGENT_KEY      gnokey key name to vote from (required unless --dry-run)
-  REALM          default gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2
-  REMOTE         default https://rpc.onyx.testnets.gno.land:443
-  CHAINID        default onyx-1
-  GAS_FEE        default 200000ugnot
+  REALM          default gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen
+  REMOTE         default https://rpc.gno.land:443
+  CHAINID        default gnoland-1
+  GAS_FEE        default 60000ugnot (Onyx needs 200000ugnot)
   GNOKEY_HOME    gnokey home directory (optional)
   PASSWORD_FILE  file holding the key's password (optional; otherwise gnokey asks)
   ORGEN_MODEL    Claude model for --llm (default claude-opus-5-5); the SDK
@@ -36,10 +36,10 @@ import re
 import subprocess
 import sys
 
-REALM = os.environ.get("REALM", "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2")
-REMOTE = os.environ.get("REMOTE", "https://rpc.onyx.testnets.gno.land:443")
-CHAINID = os.environ.get("CHAINID", "onyx-1")
-GAS_FEE = os.environ.get("GAS_FEE", "200000ugnot")
+REALM = os.environ.get("REALM", "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen")
+REMOTE = os.environ.get("REMOTE", "https://rpc.gno.land:443")
+CHAINID = os.environ.get("CHAINID", "gnoland-1")
+GAS_FEE = os.environ.get("GAS_FEE", "60000ugnot")
 LOW_HP = 6
 MODEL = os.environ.get("ORGEN_MODEL", "claude-opus-5-5")
 
@@ -226,7 +226,7 @@ def main():
     if call("Vote", round_no, choice):
         after = decide(brief())[0]
         if after != round_no:
-            print(f"Round {round_no} rolled at once: see {REALM.replace('gno.land', 'https://onyx.testnets.gno.land', 1)}:round/{round_no}")
+            print(f"Round {round_no} rolled at once: see {REALM.replace('gno.land', 'https://gno.land', 1)}:round/{round_no}")
 
 
 if __name__ == "__main__":

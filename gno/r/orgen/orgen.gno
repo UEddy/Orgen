@@ -26,9 +26,9 @@ const ownerAddr address = "g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv"
 
 // The realm's own path, for links and for agents.
 const (
-	pkgPath = "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2"
-	webPath = "/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2"
-	webHost = "https://onyx.testnets.gno.land" // for links shared outside gnoweb
+	pkgPath = "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen"
+	webPath = "/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen"
+	webHost = "https://gno.land" // for links shared outside gnoweb
 )
 
 // Game rules.

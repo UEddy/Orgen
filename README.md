@@ -22,9 +22,10 @@ so you can see whether the minority was right. Players who called it earn
 foresight, and the tombstone names everyone who warned against the move
 that killed the hero.
 
-Live on the Onyx testnet:
-[gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2).
-The first version, at `…/orgen`, is paused; its pages stay readable.
+Live on Gno.land mainnet:
+[gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen).
+The testnet game, [orgen/v2 on Onyx](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2),
+stays up with its full chronicle, including the round 14 death shown in the video.
 
 Demo video (2 minutes 25 seconds): [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_G9Ys9Y)
 
@@ -50,10 +51,10 @@ Demo video (2 minutes 25 seconds): [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_
 6. Open **The Forge** and build an encounter. It joins the dungeon at once
    and is the next card the hero meets at that depth.
 
-A vote costs about 0.2 test GNOT in fees plus a storage deposit: about
-0.2 GNOT for a plain vote, 0.8 GNOT for a player's first vote and up to
-1.7 GNOT for the vote that rolls the dice. The [faucet](https://faucet.gno.land)
-gives 100 test GNOT for free.
+Set Adena to Gno.land mainnet. A vote costs about 0.03 GNOT in fees plus a
+storage deposit: about 0.2 GNOT for a plain vote, 0.8 GNOT for a player's
+first vote and up to 1.7 GNOT for the vote that rolls the dice. Two GNOT in
+the wallet is enough to start.
 
 ## The Omen
 
@@ -90,7 +91,7 @@ round under "They warned against it".
 
 | Piece | What it does |
 |---|---|
-| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 1-minute rounds during judging). The choice with the most votes is played; a tie is broken by a die. |
+| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 2-minute rounds). The choice with the most votes is played; a tie is broken by a die. |
 | Instant roll | A round rolls as soon as every address that voted in the last 2 rounds has voted. A lone player's rounds roll on each vote. With two or more recent players, a new round stays open at least 15 seconds first, so a newcomer always has a moment to get a vote in; a set that completes sooner can be rolled with **Roll the dice** once that time is up. The very first round rolls on its first vote. With more than 50 recent voters, rounds go back to the clock, so the check never grows with the crowd. |
 | Prices | Some moves cost gold or an item and need no roll. If the House picks one the hero can't pay for, nothing happens and the round is spent. The page marks such moves before anyone votes. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
@@ -143,11 +144,11 @@ gno.land/p/<addr>/roundvote/v0   one time-boxed vote, one ballot per address (no
 gno.land/r/<addr>/orgen          the game, its pages and read-only getters
 ```
 
-On Onyx all three live under the keeper's address,
+On mainnet all three live under the keeper's address,
 `g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv`:
-[dice/v0](https://onyx.testnets.gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/dice/v0),
-[roundvote/v0](https://onyx.testnets.gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/roundvote/v0) and
-[orgen/v2](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2).
+[dice/v0](https://gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/dice/v0),
+[roundvote/v0](https://gno.land/p/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/roundvote/v0) and
+[orgen](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen).
 
 Other realms can read Orgen through getters that return copies:
 `CurrentHero()`, `CurrentRound()`, `GetRun(id)`, `GetHand(addr)` and
@@ -172,7 +173,7 @@ _ = vote.Close(deadline, 0) // vote.Winner()
 
 An agent plays the same way a person does. It reads the brief with gnomcp
 (`gno_eval` on `AgentBrief()`, or `gno_render` on `orgen:agent`) and calls
-`Vote(roundNumber, choice)` from its own testnet address. It gets one vote,
+`Vote(roundNumber, choice)` from its own address. It gets one vote,
 like everyone else.
 
 `scripts/agent.py` is a small example agent. The brief lists what each
@@ -194,7 +195,7 @@ AGENT_KEY=my-agent-key scripts/agent.py    # and vote
 AGENT_KEY=my-agent-key scripts/agent.py --llm
 ```
 
-Its vote in round 21 of the live game:
+Its vote in round 21 of the Onyx testnet game:
 
 ```
 Round 21:
@@ -219,10 +220,11 @@ its own address,
 | `Advance` (rolls the dice) | ~24M | ~0.9 GNOT |
 | `Forge` | ~16M | ~1.2 GNOT |
 | Keeper setting | ~8M | almost none |
-| Deploy the realm (on Onyx) | ~198M | ~46 GNOT |
+| Deploy the realm | ~198M | ~46 GNOT on Onyx |
 
-A gas fee of 0.2 GNOT (`-gas-fee 200000ugnot`) was enough for every game call;
-0.05 GNOT was refused.
+Mainnet charges 1 ugnot per 1,000 gas, so a vote that rolls the dice costs
+about 0.03 GNOT in fees (`-gas-fee 30000ugnot`). Onyx asked for more: there
+0.2 GNOT worked and 0.05 GNOT was refused.
 
 ## Design
 
@@ -246,8 +248,8 @@ Watch it on YouTube: [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_G9Ys9Y).
 
 The video is built in code with Remotion, and its source is in
 [`video/`](video/README.md). The vote, tie and forge scenes are screen
-recordings of the live game signed in Adena. The death, tombstone, heirloom
-and verify scenes use the live pages from round 14.
+recordings of the Onyx testnet game signed in Adena. The death, tombstone,
+heirloom and verify scenes use the Onyx pages from round 14.
 
 ## Run it locally
 
@@ -255,7 +257,7 @@ and verify scenes use the live pages from round 14.
 # Install gno, gnokey and gnodev from github.com/gnolang/gno, then:
 gno test ./gno/...
 gnodev ./gno/p/dice ./gno/p/roundvote ./gno/r/orgen
-# open http://127.0.0.1:8888/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2
+# open http://127.0.0.1:8888/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen
 ```
 
 The source uses the live paths, so the local copy has the same address. Keeper
@@ -265,16 +267,24 @@ gnodev address with `scripts/deploy.sh`.
 ## Deploy it yourself
 
 ```sh
-ADDR=g1yourAddress KEY=your-gnokey-key scripts/deploy.sh                 # Onyx testnet
+ADDR=g1yourAddress KEY=your-gnokey-key scripts/deploy.sh                 # mainnet
+ADDR=g1yourAddress KEY=your-gnokey-key CHAINID=onyx-1 \
+  REMOTE=https://rpc.onyx.testnets.gno.land:443 scripts/deploy.sh       # Onyx testnet
 ADDR=g1yourAddress KEY=your-gnokey-key REALM=orgen_rc1 scripts/deploy.sh # test path
 ```
 
-The source in this repository is the code live on Onyx, under the keeper's
-address at `orgen/v2`. The script swaps that address for yours and the realm
-path for `REALM` (default `orgen`), then deploys `dice`, `roundvote` and the
-realm, in that order. On Onyx a new package has to pass
-an automatic check before a realm can import it, so the script pauses between
-steps until you confirm.
+The source in this repository is the code live on mainnet, under the
+keeper's address at `orgen`. The script swaps that address for yours and the
+realm path for `REALM` (default `orgen`), then deploys `dice`, `roundvote`
+and the realm, in that order. Off mainnet it also points the share links and
+wallet steps at the testnet. A new package has to be enabled before a realm
+can import it (on mainnet a package approver reviews it first), so the script
+pauses between steps until you confirm. To see where a package stands:
+
+```sh
+gnokey query vm/qpkgmeta_json -data "gno.land/r/g1yourAddress/orgen" \
+  -remote https://rpc.gno.land:443
+```
 
 ## Credits
 
