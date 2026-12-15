@@ -38,6 +38,8 @@ Demo video (2 minutes 25 seconds): [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_
 |---|---|---|
 | ![Main page](docs/preview/home.png) | ![Round page](docs/preview/round.png) | ![Forge page](docs/preview/forge.png) |
 
+The previews come from the Onyx testnet game, after the round 14 death.
+
 ## Try it in two minutes
 
 1. Open the realm page. It shows the hero, the current encounter and, for
@@ -216,7 +218,7 @@ The die came up 4 against 4, so the hero dropped two floors unhurt. The
 agent plays from its own address,
 [g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
 
-## Gas and fees (measured on a local node with the same code)
+## Gas and fees (measured on a local node and on mainnet)
 
 | Action | Gas used | Storage deposit |
 |---|---|---|
@@ -225,7 +227,7 @@ agent plays from its own address,
 | `Advance` (rolls the dice) | ~24M | ~0.9 GNOT |
 | `Forge` | ~16M | ~1.2 GNOT |
 | Keeper setting | ~8M | almost none |
-| Deploy the realm | ~198M | ~46 GNOT on Onyx |
+| Deploy the realm and both packages | ~228M | ~49 GNOT on mainnet |
 
 Mainnet charges 1 ugnot per 1,000 gas, so a vote that rolls the dice costs
 about 0.03 GNOT in fees (`-gas-fee 30000ugnot`). Onyx asked for more: there
