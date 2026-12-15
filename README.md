@@ -17,6 +17,11 @@ without waiting.
 When a hero dies, the next one starts with the newest item the fallen hero
 carried, so every run inherits something from the last.
 
+There is no last round. The dungeon has no bottom: it gets harder from the
+Shallows (depth 0 to 3) to the Deeps (4 to 7) and the Abyss (8 and below),
+and a run lasts until its hero dies. The aim is to take each hero deeper
+than the one before.
+
 Every round also rolls the moves the House didn't pick, with the same dice,
 so you can see whether the minority was right. Players who called it earn
 foresight, and the tombstone names everyone who warned against the move
