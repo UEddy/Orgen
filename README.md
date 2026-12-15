@@ -148,6 +148,21 @@ The realm renders every page itself in gnoweb.
 
 [SECURITY.md](SECURITY.md) has the full checklist.
 
+## Known limitations
+
+These need a code change, so they wait for the next version of the realm:
+
+- **Stale day on some pages.** The stats page and the omen box show the
+  last day the game saw, so after a quiet day they can show yesterday until
+  the next vote or roll updates them. The odds on the main page can briefly
+  include an omen that the next action resets.
+- **Randomness.** The seed includes the block height, so the last voter can
+  choose when to send (see Fairness above). The fix is commit-reveal, or a
+  seed taken from a block after the round closes.
+- **Seer farming.** One person with several addresses can vote for
+  different moves and collect "called it" credit toward the Seer title. It
+  only affects titles, not the game.
+
 ## Architecture
 
 ```
