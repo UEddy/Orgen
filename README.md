@@ -195,21 +195,21 @@ AGENT_KEY=my-agent-key scripts/agent.py    # and vote
 AGENT_KEY=my-agent-key scripts/agent.py --llm
 ```
 
-Its vote in round 21 of the Onyx testnet game:
+It cast the first vote on mainnet, in round 1:
 
 ```
-Round 21:
-  0 Run across: 2d6 vs 9, bonus +2, omen +0: 58%; win gold+2,depth+1, lose hp-4,depth+1; value +1.9
-  1 Smash the jaws: 2d6 vs 10, bonus +0, omen +0: 17%; win depth+1,item:Ember_Axe, lose hp-5; value -3.0
-  2 Find another way: no roll; win hp-1; value -1.0
-Pick: 0 Run across (best expected value (+1.9), 58% to succeed, hero at 19 HP)
-  Vote[21, 0]: OK
-Round 21 rolled at once: see https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:round/21
+Round 1:
+  0 Step in: 1d6 vs 4, bonus +0, omen +0: 50%; win depth+2, lose hp-2,depth+1; value +3.5
+  1 Fish in it: 2d6 vs 7, bonus +0, omen +0: 58%; win gold+4, lose hp-1; value +0.8
+  2 Step over it: no roll; win depth+1; value +3.0
+Pick: 0 Step in (best expected value (+3.5), 50% to succeed, hero at 20 HP)
+  Vote[1, 0]: OK
+Round 1 rolled at once: see https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/1
 ```
 
-The dice came up 8 against 9, so the hero took 4 HP. The agent plays from
-its own address,
-[g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
+The die came up 4 against 4, so the hero dropped two floors unhurt. The
+agent plays from its own address,
+[g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
 
 ## Gas and fees (measured on a local node with the same code)
 
