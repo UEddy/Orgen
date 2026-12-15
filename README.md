@@ -32,7 +32,8 @@ Live on Gno.land mainnet:
 The testnet game, [orgen/v2 on Onyx](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2),
 stays up with its full chronicle, including the round 14 death shown in the video.
 
-Demo video (2 minutes 25 seconds): [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_G9Ys9Y)
+Demo video (2 minutes 25 seconds): [youtu.be/80vP_G9Ys9Y](https://youtu.be/80vP_G9Ys9Y).
+It was recorded on the Onyx testnet, so its closing card shows the testnet link.
 
 | Main page | A resolved round | The Forge |
 |---|---|---|
@@ -45,10 +46,11 @@ The previews come from the Onyx testnet game, after the round 14 death.
 1. Open the realm page. It shows the hero, the current encounter and, for
    each move, its odds right now and what it wins or loses.
 2. Click **Vote** next to a choice. Adena opens with the transaction filled
-   in. If you're playing alone, your vote rolls the dice at once. With
-   others, the vote that completes the round rolls it, once the round has
-   been open 15 seconds. Otherwise it starts the round's clock, and
-   the page shows who it is waiting for.
+   in. If nobody else voted in the last two rounds, your vote rolls the dice
+   at once. If others did, the round waits for their votes (and stays open at
+   least 15 seconds), or for its 2-minute clock to run out. The page shows
+   who it is waiting for, and once the wait is over anyone can click
+   **Roll the dice**.
 3. Reload the page. It shows the outcome and what the other moves would have
    done with the same throw. If the clock ran out first, click
    **Roll the dice**.
@@ -105,7 +107,7 @@ round under "They warned against it".
 | Resolution | Nothing runs on a timer. A round resolves on the vote that completes it, or on the first call after the deadline: **Roll the dice**, or a late vote. A late vote isn't counted, but the roll it triggered stands. One call resolves at most one round, so gas stays flat after a long idle period. |
 | Death | At 0 HP the run is archived with its depth, rounds, cause, forger and players, and a new hero is born carrying the fallen hero's newest item. |
 | Omen | Per-day counters of unique players and of returning players. Constant cost per action. |
-| Forge | 12 foes, 3 depth bands, a gold or item reward, 3 risk levels. One formula sets difficulty, damage and reward, so a forged card can't break the game. Forged cards wait in a line per depth band and are met in order. |
+| Forge | 12 foes, 3 depth bands, a gold or item reward, 3 risk levels. One formula sets difficulty, damage and reward, so a forged card can't get numbers outside the game's range. The hardest Abyss cards can't be beaten without item bonuses, but sneaking past always moves the hero on, at a cost in HP. Forged cards wait in a line per depth band and are met in order. |
 
 ## Pages
 
@@ -133,9 +135,12 @@ The realm renders every page itself in gnoweb.
   per die. The ballot digest chains every ballot in order. You can check both
   with Python alone.
 - The vote that completes a round can't be tried and taken back by a
-  contract. A player could still simulate their vote off-chain before sending
-  it. The most they can do is pick among the round's 2 or 3 choices, which
-  is a choice they already had.
+  contract. A player can still simulate the roll off-chain before sending
+  it, and because the seed includes the block height, they can also choose
+  which block to send it in. Whoever presses **Roll the dice** after the
+  deadline can choose the block too. That is a limited reroll. Orgen accepts
+  it because nothing of value is at stake; with stakes, commit-reveal would
+  come first.
 - The keeper can change the round length, pause the game and add official
   encounters. The keeper can't vote twice, change votes or rolls, or edit the
   chronicle.

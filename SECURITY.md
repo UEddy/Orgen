@@ -70,10 +70,12 @@ Gno has no hidden on-chain randomness. Orgen's seed is
 `sha256("orgen|run|round|counts|ballot digest|height")`, so the last voter or
 whoever triggers the roll has a small influence. With the instant roll, the
 player whose vote completes a round can simulate it off-chain first and see
-how each of their 2 or 3 votes would land. That is a choice among moves they
-could already make, not a free reroll. Orgen accepts this because
-nothing of value is at stake, and only direct wallet calls can play, so
-nobody can roll, peek and undo. Every roll is published and can be
+how each of their 2 or 3 votes would land. Because the block height is part
+of the seed, they can also wait for a block where their pick succeeds, and
+whoever presses Roll the dice after the deadline can choose the block too.
+That is a limited reroll, bounded by the round's choices and its clock.
+Orgen accepts this because nothing of value is at stake, and only direct
+wallet calls can play, so nobody can roll, peek and undo in one transaction. Every roll is published and can be
 recomputed in one line of Python on the realm's `:verify/N` page. If stakes
 are ever added, commit-reveal comes first.
 
