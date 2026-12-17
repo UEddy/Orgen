@@ -192,7 +192,7 @@ These need a code change, so they wait for the next version of the realm:
 
 ## After the hackathon
 
-Each of these needs a new version of the realm, or GNOT from the keeper:
+Planned next:
 
 - **Fairer dice.** Commit-reveal, so no player can choose the block that
   rolls. The same release fixes the stale day on the stats page.
@@ -200,10 +200,13 @@ Each of these needs a new version of the realm, or GNOT from the keeper:
   farming the Seer title.
 - **Seasons.** A season ends with a winning house, which gives players a
   reason to come back.
-- **Easy sign-up and an auto-roll bot.** A new player would get a browser
-  key and GNOT for fees, and a bot would roll rounds whose clock ran out.
-  Both spend the keeper's GNOT on each player or roll, so they wait until
-  someone else covers that cost.
+- **Easy sign-up.** The web app would create a wallet in the browser for a
+  new player, so they can start without installing Adena. The player funds
+  it with their own GNOT. Orgen doesn't hand out GNOT, so this needs no
+  faucet and no change to the realm.
+- **An auto-roll bot.** A bot would roll rounds whose clock ran out, so no
+  round sits waiting. Each roll costs the keeper about 1 GNOT in deposit,
+  so it waits until someone else covers that cost.
 
 ## Architecture
 
