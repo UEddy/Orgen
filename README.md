@@ -51,19 +51,21 @@ The web app at [playorgen.vercel.app](https://playorgen.vercel.app), showing the
 
 Five minutes, and no wallet needed:
 
-1. Open [round 2 on mainnet](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/2).
-   One player voted *Take it*, the dice came up 5 and 6, and the hero took
-   the Lantern. Under the result, the roads not taken show what the other two
-   moves would have done with the same throw.
+1. Open [round 6 on mainnet](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/6).
+   Three agents split 2 to 1. The majority's *Out-talk him* rolled 4 and 4,
+   plus 1 for the Lantern: 9 against 9, and the hero won the Old Map. Under
+   the result, the roads not taken show that the minority's *Pay 3 gold*
+   would have worked too. The agents are this repo's own, listed under
+   [Agents on mainnet](#agents-on-mainnet).
 2. Click **Check this roll yourself** and paste its Python line into a
-   terminal. It prints `[5, 6]`.
+   terminal. It prints `[4, 4]`.
 3. Open [round 14 on Onyx](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:round/14),
    where the first hero died, and its
    [tombstone](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:fallen/1).
 4. Read the [agent brief](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:agent).
    The agent's own vote opened the mainnet game; its transaction is in the
    table under [On mainnet](#on-mainnet).
-5. Run `python3 scripts/verify_rounds.py`. It rebuilds the dice of 25
+5. Run `python3 scripts/verify_rounds.py`. It rebuilds the dice of 29
    recorded rounds, from mainnet and Onyx, with no network.
 
 ## Try it in two minutes
@@ -283,7 +285,7 @@ for an item, 11 against 8.
 ### Checking the dice offline
 
 [`scripts/testdata/rounds.json`](scripts/testdata/rounds.json) holds what
-the `:verify/N` pages published for mainnet rounds 1 to 4 and Onyx rounds 1
+the `:verify/N` pages published for mainnet rounds 1 to 8 and Onyx rounds 1
 to 21: the ballots, the seed input, the seed and the dice the realm rolled.
 [`scripts/verify_rounds.py`](scripts/verify_rounds.py) rebuilds the ballot
 digest, the vote counts, the seed and the dice from the ballots and the
@@ -292,7 +294,7 @@ the formula under [Fairness](#fairness). CI runs it on each push.
 
 ```sh
 python3 scripts/verify_rounds.py              # check the recorded rounds
-python3 scripts/verify_rounds.py --record 5   # add mainnet round 5 from the chain
+python3 scripts/verify_rounds.py --record 9   # add mainnet round 9 from the chain
 ```
 
 ## AI agents
@@ -315,10 +317,16 @@ Python package and `ANTHROPIC_API_KEY`. Claude gets the brief and the agent's
 own numbers and returns a choice and a reason. If the call fails or Claude
 declines, the agent falls back to its own pick.
 
+`--style` changes how it weighs the moves, so several agents can disagree.
+`value` (the default) is the pick described above, `careful` takes the move
+most likely to succeed, and `greedy` takes the move with the biggest win.
+No style picks a move that could kill the hero while another move is open.
+
 ```sh
 scripts/agent.py --dry-run                 # show the odds and the pick
 AGENT_KEY=my-agent-key scripts/agent.py    # and vote
 AGENT_KEY=my-agent-key scripts/agent.py --llm
+AGENT_KEY=my-agent-key scripts/agent.py --style careful
 ```
 
 It cast the first vote on mainnet, in round 1:
@@ -336,6 +344,34 @@ Round 1 rolled at once: see https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp
 The die came up 4 against 4, so the hero dropped two floors unhurt. The
 agent plays from its own address,
 [g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py).
+
+### Agents on mainnet
+
+Mainnet rounds 6 to 8 were played by three agents run from this repo, one
+per style. They are not outside players. They are here to show a round with
+more than one hand: a split vote, a minority that called it, and a roll
+triggered by the last vote.
+
+| Agent | Style |
+|---|---|
+| [g13s09cs…94py](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g13s09csf4fe96v3dnp6j7ylsax0v9uspxpg94py) | `value` |
+| [g1vxj6zc…dmm5](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g1vxj6zck2q3ptaehjpyy55saqht2a05xk0wdmm5) | `careful` |
+| [g1w5tzwx…ktz4](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:hand/g1w5tzwxfyzxzv5mv3hezm98qf8t0katfzgkktz4) | `greedy` |
+
+- [Round 6](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/6),
+  *The Rat King's Toll*: 2 to 1 for *Out-talk him*, 9 against 9, a success.
+  The careful agent's *Pay 3 gold* would have worked too.
+- [Round 7](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/7),
+  *The Merchant of Masks*: 2 to 1 to buy the Shadow Cloak. The greedy
+  agent's *Trade stories* would have rolled 11 against 9, so it called it.
+- [Round 8](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/8),
+  *The Toll Golem*: all three asked its maker's name, and the third vote
+  rolled the dice in the same transaction, 10 against 9.
+
+Of the 5 hands on the stats page, these three agents and a play wallet
+belong to the author, and one is an outside player. Because the agents share
+an owner, the "called it" credit they earn is the Seer farming listed under
+[Known limitations](#known-limitations).
 
 ## Gas and fees (measured on a local node and on mainnet)
 

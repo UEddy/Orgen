@@ -8,6 +8,11 @@ choice with the best expected value; a choice that could kill the hero
 scores very low. If the round is waiting for its dice, it calls Advance
 first.
 
+--style changes how it weighs the moves, so several agents can disagree:
+"value" (the default) is the above, "careful" takes the move most likely to
+succeed, and "greedy" takes the move with the biggest win. No style picks a
+move that could kill the hero when another move is open.
+
 With --llm it asks Claude instead, through the Anthropic Python SDK
 (pip install anthropic). Claude sees the brief and the odds and answers
 with a choice and a one-sentence reason. If that call fails for any reason,
@@ -17,6 +22,7 @@ Usage:
   AGENT_KEY=my-agent-key scripts/agent.py                  # decide and vote
   AGENT_KEY=my-agent-key scripts/agent.py --dry-run        # decide only
   AGENT_KEY=my-agent-key scripts/agent.py --llm            # let Claude decide
+  AGENT_KEY=my-agent-key scripts/agent.py --style careful  # or greedy, value
 
 Environment:
   AGENT_KEY      gnokey key name to vote from (required unless --dry-run)
@@ -103,7 +109,7 @@ def value(e, hp):
     return v
 
 
-def decide(text):
+def decide(text, style="value"):
     head = re.search(r"ORGEN round=(\d+) status=(\S+).*luck=([+-]\d+)", text)
     hp = int(re.search(r"hp=(\d+)/", text).group(1))
     luck = int(head.group(3))
@@ -124,10 +130,19 @@ def decide(text):
             odds = f"{check} vs {m.group(5)}, bonus {m.group(6)}, omen {luck:+d}: {p:.0%}"
         ev = p * value(win, hp) + (1 - p) * value(lose, hp)
         why = f"{odds}; win {m.group(8) or '?'}" + (f", lose {m.group(9)}" if check != "none" else "") + f"; value {ev:+.1f}"
-        choices.append({"idx": idx, "label": label, "p": p, "ev": ev, "why": why})
-    pick = max(choices, key=lambda c: (c["ev"], c["p"]))
+        choices.append({"idx": idx, "label": label, "p": p, "ev": ev, "win": value(win, hp), "why": why})
+    safe = [c for c in choices if c["ev"] > -50 and c["p"] > 0] or choices
+    if style == "careful":
+        pick = max(safe, key=lambda c: (c["p"], c["ev"]))
+        lead = "careful: the surest move"
+    elif style == "greedy":
+        pick = max(safe, key=lambda c: (c["win"], c["ev"]))
+        lead = f"greedy: the biggest win ({pick['win']:+.1f} if it works)"
+    else:
+        pick = max(choices, key=lambda c: (c["ev"], c["p"]))
+        lead = f"best expected value ({pick['ev']:+.1f})"
     odds = "no roll needed" if pick["p"] >= 1 else f"{pick['p']:.0%} to succeed"
-    reason = f"best expected value ({pick['ev']:+.1f}), {odds}, hero at {hp} HP"
+    reason = f"{lead}, {odds}, hero at {hp} HP"
     return int(head.group(1)), head.group(2), choices, pick, reason
 
 
@@ -200,6 +215,11 @@ def call(func, *args):
 def main():
     dry = "--dry-run" in sys.argv
     llm = "--llm" in sys.argv
+    style = "value"
+    if "--style" in sys.argv[:-1]:
+        style = sys.argv[sys.argv.index("--style") + 1]
+    if style not in ("value", "careful", "greedy"):
+        sys.exit("--style must be value, careful or greedy")
     if not dry and not os.environ.get("AGENT_KEY"):
         sys.exit("set AGENT_KEY to the gnokey key the agent votes from")
     text = brief()
@@ -209,7 +229,7 @@ def main():
         if not dry:
             call("Advance")
             text = brief()
-    round_no, status, choices, pick, reason = decide(text)
+    round_no, status, choices, pick, reason = decide(text, style)
     print(f"Round {round_no}:")
     for c in choices:
         print(f"  {c['idx']} {c['label']}: {c['why']}")
