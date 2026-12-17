@@ -127,7 +127,7 @@ round under "They warned against it".
 
 | Piece | What it does |
 |---|---|
-| Rounds | 2 or 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 2-minute rounds). The choice with the most votes is played; a tie is broken by a die. |
+| Rounds | 3 choices, one vote per address. The clock starts at the first vote, so an empty round waits for players instead of expiring unseen. The round then lasts the round length (1 hour by default; the live game runs 2-minute rounds). The choice with the most votes is played; a tie is broken by a die. |
 | Instant roll | A round rolls as soon as every address that voted in the last 2 rounds has voted. A lone player's rounds roll on each vote. With two or more recent players, a new round stays open at least 15 seconds first, so a newcomer always has a moment to get a vote in; a set that completes sooner can be rolled with **Roll the dice** once that time is up. The very first round rolls on its first vote. With more than 50 recent voters, rounds go back to the clock, so the check never grows with the crowd. |
 | Prices | Some moves cost gold or an item and need no roll. If the House picks one the hero can't pay for, nothing happens and the round is spent. The page marks such moves before anyone votes. |
 | Checks | Most choices roll 2d6 against a difficulty. Each item of the matching kind (Fight, Sneak, Wits) adds +1, up to +3. The omen adds +1, 0 or −1. |
@@ -198,8 +198,9 @@ Planned next:
   rolls. The same release fixes the stale day on the stats page.
 - **One person, one Seer.** Stop one person with several wallets from
   farming the Seer title.
-- **Seasons.** A season ends with a winning house, which gives players a
-  reason to come back.
+- **Seasons.** A season would close the books on a stretch of runs: how
+  deep the Lantern House took its heroes and which hands carried them.
+  The next season starts fresh, which gives players a reason to come back.
 - **Easy sign-up.** The web app would offer two ways in: create a wallet
   in the browser in one click, or connect the wallet you already have.
   Either way, the player funds it with their own GNOT. Orgen doesn't hand
@@ -375,7 +376,7 @@ The greedy agent also forged the first card on mainnet,
 [*A Bog Witch Dozes Ahead*](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:forge)
 (Deeps, low risk, the Ember Axe as its reward), in
 [this transaction](https://gnoscan.io/transactions/details?txhash=BC30095AA0D9751A63FA974083B6A4A31F997F61F6074A8A88E21694499470CB&chainId=gnoland-1).
-The hero meets it at the next round in the Deeps.
+The hero meets it in the next round that opens in the Deeps.
 
 Of the 5 hands on the stats page, these three agents and a play wallet
 belong to the author, and one is an outside player. Because the agents share
