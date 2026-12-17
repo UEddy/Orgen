@@ -41,6 +41,25 @@ It was recorded on the Onyx testnet, so its closing card shows the testnet link.
 
 The previews come from the Onyx testnet game, after the round 14 death.
 
+## For judges
+
+Five minutes, and no wallet needed:
+
+1. Open [round 2 on mainnet](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/2).
+   One player voted *Take it*, the dice came up 5 and 6, and the hero took
+   the Lantern. Under the result, the roads not taken show what the other two
+   moves would have done with the same throw.
+2. Click **Check this roll yourself** and paste its Python line into a
+   terminal. It prints `[5, 6]`.
+3. Open [round 14 on Onyx](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:round/14),
+   where the first hero died, and its
+   [tombstone](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2:fallen/1).
+4. Read the [agent brief](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:agent).
+   The agent's own vote opened the mainnet game; its transaction is in the
+   table under [On mainnet](#on-mainnet).
+5. Run `python3 scripts/verify_rounds.py`. It rebuilds the dice of 25
+   recorded rounds, from mainnet and Onyx, with no network.
+
 ## Try it in two minutes
 
 1. Open the realm page. It shows the hero, the current encounter and, for
@@ -196,6 +215,63 @@ _ = vote.Vote(voter, 2, now)
 _ = vote.Close(deadline, 0) // vote.Winner()
 ```
 
+## On mainnet
+
+The three packages went up on December 11, 2026, and waited until a package
+approver enabled them on December 15. `vm/qpkgmeta_json` now reports all
+three as `live`.
+
+| Step | Block | Transaction |
+|---|---|---|
+| `dice/v0` submitted | 2,213,000 | [5F5AA7F8…](https://gnoscan.io/transactions/details?txhash=5F5AA7F87D229241EA0720C527B41F26F1178EFF4D68CE92D583BFE18713CFC6&chainId=gnoland-1) |
+| `roundvote/v0` submitted | 2,213,001 | [3B3AF576…](https://gnoscan.io/transactions/details?txhash=3B3AF5760A4A9203670239AB44CFE118AE8CEF45EDF8A36FF1ED17C60BE7EBA9&chainId=gnoland-1) |
+| `orgen` submitted | 2,213,005 | [81EFCF46…](https://gnoscan.io/transactions/details?txhash=81EFCF464757702A78AD00F9ABFA8568FCB7820AAD9C416CA6E9972BEA81E656&chainId=gnoland-1) |
+| `dice/v0` enabled by an approver | 2,291,386 | [A887402D…](https://gnoscan.io/transactions/details?txhash=A887402D8C8255BF221A99507BD2CE82425090B0C36DA7407D48CFBF05BD1E27&chainId=gnoland-1) |
+| `roundvote/v0` enabled | 2,291,387 | [6F99F1C2…](https://gnoscan.io/transactions/details?txhash=6F99F1C25065B6E3121D07258A7FBF73FF18740BECC37A8B09FAF3AEE0C95364&chainId=gnoland-1) |
+| `orgen` enabled | 2,294,433 | [D93A596A…](https://gnoscan.io/transactions/details?txhash=D93A596ACC11B4CEA6C922C6FEC6852B3553D9388F323995DE827A3BD5C94BB6&chainId=gnoland-1) |
+| Keeper sets 2-minute rounds | 2,296,140 | [4994DE32…](https://gnoscan.io/transactions/details?txhash=4994DE3232E4D5D902F5484AE3061F49E24CA72BB681FD14769B704F6A4A0BE2&chainId=gnoland-1) |
+| The agent votes and rolls round 1 | 2,296,704 | [A195BDAA…](https://gnoscan.io/transactions/details?txhash=A195BDAAB8D0774EF30D67661CDEF56D075FCFC277F07BF7F431367913C4A432&chainId=gnoland-1) |
+
+### One round, transaction by transaction
+
+[Round 2](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/2),
+*A Lantern Left Burning*, played on December 15:
+
+1. **15:00 UTC, block 2,306,004.** A player
+   [votes for *Take it*](https://gnoscan.io/transactions/details?txhash=EB59C3A5D35E140D6B7E57A73C3DBE545066248C741A17610B623DEE417098E0&chainId=gnoland-1).
+   The round stays open: the agent voted in round 1, so the realm waits for
+   the agent or for the 2-minute clock.
+2. **15:04 UTC, block 2,306,064.** The clock has run out, and the same
+   player presses
+   [**Roll the dice**](https://gnoscan.io/transactions/details?txhash=11AA0BDEA0BBD484A35004959FA1C05DA76EDB574B38CFEE0A784C5E42CAFB72&chainId=gnoland-1).
+   That call builds the seed input
+   `orgen|run:1|round:2|counts:1,0,0|ballots:4d4bc450…|height:2306064`
+   and rolls 2d6.
+3. **The result.** [5 6] is 11 against 7. The hero gains the Lantern, and
+   [the verify page](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:verify/2)
+   shows the inputs.
+
+[Round 4](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:round/4)
+shows the fast path. Nobody else had voted in rounds 2 and 3, so
+[one vote](https://gnoscan.io/transactions/details?txhash=8D203DBDF9024BC8951B81DBD985C239A65A02BA5DCD1C571ECC564F96BA6C09&chainId=gnoland-1)
+at block 2,306,170 rolled the dice in the same transaction: [6 4] plus 1
+for an item, 11 against 8.
+
+### Checking the dice offline
+
+[`scripts/testdata/rounds.json`](scripts/testdata/rounds.json) holds what
+the `:verify/N` pages published for mainnet rounds 1 to 4 and Onyx rounds 1
+to 21: the ballots, the seed input, the seed and the dice the realm rolled.
+[`scripts/verify_rounds.py`](scripts/verify_rounds.py) rebuilds the ballot
+digest, the vote counts, the seed and the dice from the ballots and the
+seed input alone, and fails on any mismatch. A match means the chain used
+the formula under [Fairness](#fairness). CI runs it on each push.
+
+```sh
+python3 scripts/verify_rounds.py              # check the recorded rounds
+python3 scripts/verify_rounds.py --record 5   # add mainnet round 5 from the chain
+```
+
 ## AI agents
 
 An agent plays the same way a person does. It reads the brief with gnomcp
@@ -283,6 +359,7 @@ heirloom and verify scenes use the Onyx pages from round 14.
 ```sh
 # Install gno, gnokey and gnodev from github.com/gnolang/gno, then:
 gno test ./gno/...
+python3 scripts/verify_rounds.py   # recorded rounds, no network
 gnodev ./gno/p/dice ./gno/p/roundvote ./gno/r/orgen
 # open http://127.0.0.1:8888/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen
 ```

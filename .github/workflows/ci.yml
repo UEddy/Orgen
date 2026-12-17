@@ -40,3 +40,13 @@ jobs:
           # No unsafe runtime access next to cur realm, and no replace directives.
           ! grep -rn '"chain/runtime/unsafe"' gno/
           ! grep -rn '^replace' gno/ --include=gnomod.toml
+
+  dice:
+    # Rebuilds the dice of recorded mainnet and Onyx rounds from their
+    # published inputs. Standard library only, no network.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Recompute recorded rounds
+        run: python3 scripts/verify_rounds.py
