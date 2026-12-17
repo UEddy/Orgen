@@ -200,10 +200,10 @@ Planned next:
   farming the Seer title.
 - **Seasons.** A season ends with a winning house, which gives players a
   reason to come back.
-- **Easy sign-up.** The web app would create a wallet in the browser for a
-  new player, so they can start without installing Adena. The player funds
-  it with their own GNOT. Orgen doesn't hand out GNOT, so this needs no
-  faucet and no change to the realm.
+- **Easy sign-up.** The web app would offer two ways in: create a wallet
+  in the browser in one click, or connect the wallet you already have.
+  Either way, the player funds it with their own GNOT. Orgen doesn't hand
+  out GNOT, so this needs no faucet and no change to the realm.
 - **An auto-roll bot.** A bot would roll rounds whose clock ran out, so no
   round sits waiting. Each roll costs the keeper about 1 GNOT in deposit,
   so it waits until someone else covers that cost.
