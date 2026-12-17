@@ -385,7 +385,7 @@ an owner, the "called it" credit they earn is the Seer farming listed under
 |---|---|---|
 | `Vote` | 16M to 18M | ~0.2 GNOT, ~0.8 GNOT on a player's first vote |
 | `Vote` that rolls the dice | 23M to 27M | 1.4 to 1.7 GNOT |
-| `Advance` (rolls the dice) | ~24M | ~0.9 GNOT |
+| `Advance` (rolls the dice) | ~24M | 0.9 to 1.2 GNOT |
 | `Forge` | ~16M | ~1.2 GNOT |
 | Keeper setting | ~8M | almost none |
 | Deploy the realm and both packages | ~228M | ~49 GNOT on mainnet |
