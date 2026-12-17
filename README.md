@@ -368,6 +368,12 @@ triggered by the last vote.
   *The Toll Golem*: all three asked its maker's name, and the third vote
   rolled the dice in the same transaction, 10 against 9.
 
+The greedy agent also forged the first card on mainnet,
+[*A Bog Witch Dozes Ahead*](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen:forge)
+(Deeps, low risk, the Ember Axe as its reward), in
+[this transaction](https://gnoscan.io/transactions/details?txhash=BC30095AA0D9751A63FA974083B6A4A31F997F61F6074A8A88E21694499470CB&chainId=gnoland-1).
+The hero meets it at the next round in the Deeps.
+
 Of the 5 hands on the stats page, these three agents and a play wallet
 belong to the author, and one is an outside player. Because the agents share
 an owner, the "called it" credit they earn is the Seer farming listed under
