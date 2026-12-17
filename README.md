@@ -29,6 +29,8 @@ that killed the hero.
 
 Live on Gno.land mainnet:
 [gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen](https://gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen).
+Play it in the browser at [playorgen.vercel.app](https://playorgen.vercel.app):
+the same pages, read straight from the chain, with one-click Adena signing.
 The testnet game, [orgen/v2 on Onyx](https://onyx.testnets.gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen/v2),
 stays up with its full chronicle, including the round 14 death shown in the video.
 
@@ -188,6 +190,8 @@ These need a code change, so they wait for the next version of the realm:
 gno.land/p/<addr>/dice/v0        dice notation and verifiable rolls (no state)
 gno.land/p/<addr>/roundvote/v0   one time-boxed vote, one ballot per address (no state)
 gno.land/r/<addr>/orgen          the game, its pages and read-only getters
+web/                             playorgen.vercel.app: a static site that reads those
+                                 pages over JSON-RPC and signs calls in the player's Adena
 ```
 
 On mainnet all three live under the keeper's address,
