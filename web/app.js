@@ -169,11 +169,29 @@ function rewriteLinks(root) {
       continue;
     }
     if (href.startsWith("/")) a.setAttribute("href", WEB + href);
+    shareHere(a);
     if (/^https?:/.test(a.getAttribute("href"))) {
       a.target = "_blank";
       a.rel = "noopener";
     }
   }
+}
+
+// The realm's share links point at gnoweb; shared from here, they point at this site.
+function shareHere(a) {
+  let u;
+  try {
+    u = new URL(a.href);
+  } catch {
+    return;
+  }
+  if (u.hostname !== "x.com" || !u.searchParams.has("url")) return;
+  const target = u.searchParams.get("url");
+  const prefix = WEB + REALM_WEB;
+  if (!target.startsWith(prefix)) return;
+  const path = target.slice(prefix.length).replace(/^:/, "");
+  u.searchParams.set("url", `${location.origin}/${path}`);
+  a.href = u.toString();
 }
 
 function dropRealmNav(root) {

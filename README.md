@@ -43,6 +43,10 @@ It was recorded on the Onyx testnet, so its closing card shows the testnet link.
 
 The previews come from the Onyx testnet game, after the round 14 death.
 
+![The mainnet game in the web app at playorgen.vercel.app](docs/preview/web.jpg)
+
+The web app at [playorgen.vercel.app](https://playorgen.vercel.app), showing the mainnet game.
+
 ## For judges
 
 Five minutes, and no wallet needed:
@@ -183,6 +187,21 @@ These need a code change, so they wait for the next version of the realm:
 - **Seer farming.** One person with several addresses can vote for
   different moves and collect "called it" credit toward the Seer title. It
   only affects titles, not the game.
+
+## After the hackathon
+
+Each of these needs a new version of the realm, or GNOT from the keeper:
+
+- **Fairer dice.** Commit-reveal, so no player can choose the block that
+  rolls. The same release fixes the stale day on the stats page.
+- **One person, one Seer.** Stop one person with several wallets from
+  farming the Seer title.
+- **Seasons.** A season ends with a winning house, which gives players a
+  reason to come back.
+- **Easy sign-up and an auto-roll bot.** A new player would get a browser
+  key and GNOT for fees, and a bot would roll rounds whose clock ran out.
+  Both spend the keeper's GNOT on each player or roll, so they wait until
+  someone else covers that cost.
 
 ## Architecture
 
